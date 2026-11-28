@@ -1,0 +1,5 @@
+keep bias and W separate so that we don't standardize a bias column in 
+X (unifying b and W would require us to add a column of 1s to X).
+
+don't recompute mean and deviation for validation and test sets to 
+avoid data leakage.
