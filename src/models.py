@@ -49,9 +49,20 @@ NETWORK_LEARNING_RATE = 0.05
 N_UPDATES = 1000
 RECORD_EVERY = 10
 
-
+'''
 def sigmoid(x):
     return 1 / (1 + np.exp(-x))
+'''
+
+# stable sigmoid to avoid overflow
+def sigmoid(x):
+    x = np.asarray(x, dtype=float)
+    out = np.empty_like(x)
+    pos = x >= 0
+    out[pos] = 1.0 / (1.0 + np.exp(-x[pos]))
+    ex = np.exp(x[~pos])
+    out[~pos] = ex / (1.0 + ex)
+    return out
 
 
 def binary_cross_entropy(probability, y) -> float:
@@ -151,31 +162,44 @@ class LogisticRegression:
 
     def init_parameters(self, n_features: int) -> tuple[np.ndarray, float]:
         """Return ``(w, b)``; Section 5 starts every parameter at zero."""
-        raise NotImplementedError
+        return (np.zeros(n_features, dtype=float), 0.0)
 
     def decision_function(self, U: np.ndarray) -> np.ndarray:
         """Return ``U @ weights_ + bias_``, shape ``(n,)``."""
-        raise NotImplementedError
+        assert self.weights_ is not None, "call fit() first"
+        return U @ self.weights_ + self.bias_
 
     def predict_proba(self, U: np.ndarray) -> np.ndarray:
         """Return ``sigmoid(decision_function(U))``, shape ``(n,)``."""
-        raise NotImplementedError
+        return sigmoid(self.decision_function(U))
 
     def predict(self, U: np.ndarray) -> np.ndarray:
         """Return ``(predict_proba(U) >= 0.5)`` as an ``int64`` array."""
-        raise NotImplementedError
+        return (self.predict_proba(U) >= 0.5).astype(np.int64)
 
     def loss(self, U: np.ndarray, y: np.ndarray) -> float:
         """Unregularized mean binary cross-entropy."""
-        raise NotImplementedError
+        return binary_cross_entropy(self.predict_proba(U), y)
 
     def objective(self, U: np.ndarray, y: np.ndarray) -> float:
         """``loss(U, y) + l2 / 2 * ||weights_||^2``."""
-        raise NotImplementedError
+        assert self.weights_ is not None, "call fit() first"
+        return self.loss(U, y) + (self.l2 / 2.0) * float(self.weights_ @ self.weights_)
 
     def gradients(self, U: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, float]:
         """Return ``(dObjective/dw, dObjective/db)`` of shapes ``(d,)`` and scalar."""
-        raise NotImplementedError
+        err = self.predict_proba(U) - y
+        n = U.shape[0]
+        assert self.weights_ is not None, "call fit() first"
+        reg = self.l2 * self.weights_ # regularization term
+        
+        # dObjective/dw
+        dw = (U.T @ err)/n + reg
+        
+        # dObjective/db
+        db = float(err.sum()/n)
+        
+        return (dw, db)
 
     def fit(
         self,
