@@ -240,6 +240,8 @@ class LogisticRegression:
         validation split is given, ``val_bce`` and ``val_error``. Stop and
         report if the loss or a gradient becomes non-finite (Section 5).
         """
+        
+        #TODO: check for finiteness of gradients, weights and losses
         raise NotImplementedError
 
 
