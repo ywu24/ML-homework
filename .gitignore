@@ -24,3 +24,7 @@ Thumbs.db
 # Editor
 .vscode/
 .idea/
+
+# Local PDF text extractions (derived from Homework - Final.pdf)
+_pdf_streams.txt
+_pdf_text.txt

@@ -1,0 +1,307 @@
+#!/usr/bin/env python3
+"""The three classifiers compared in Section 5 of the homework.
+
+The two handwritten models (logistic regression and the ReLU network) are
+trained with full-batch gradient descent on standardized features ``U`` from
+``standardize.py``. Biases are separate parameters, so ``U`` never gets a
+column of ones appended. The linear SVM is a thin wrapper around scikit-learn.
+
+Shared model interface
+----------------------
+``fit(U, y, U_val=None, y_val=None)``
+    Run exactly ``n_updates`` full-gradient updates and return a
+    :class:`TrainingHistory` with the diagnostics requested in Section 5.
+``decision_function(U)`` / ``predict_proba(U)`` / ``predict(U)``
+    Real-valued score, probability of class 1, and the 0.5-thresholded label.
+``loss(U, y)``
+    Unregularized mean binary cross-entropy, i.e. the reported predictive
+    metric (Section 5.3).
+``objective(U, y)``
+    The optimized regularized training objective,
+    ``loss(U, y) + l2 / 2 * ||W||^2``, with the biases left unpenalized.
+"""
+from __future__ import annotations
+
+import numpy as np
+
+__all__ = [
+    "sigmoid",
+    "binary_cross_entropy",
+    "classification_error",
+    "numeric_gradient",
+    "TrainingHistory",
+    "LogisticRegression",
+    "ReLUNetwork",
+    "LinearSVM",
+]
+
+EPSILON = 1e-12
+
+#: Prescribed grids from the Section 5 table.
+LOGISTIC_L2_CHOICES = (0.0, 1e-3, 1e-2)
+NETWORK_HIDDEN_CHOICES = (2, 16)
+NETWORK_L2_CHOICES = (0.0, 1e-3)
+NETWORK_SEEDS = (0, 1, 2)
+SVM_C_CHOICES = (0.1, 1.0, 10.0)
+
+LOGISTIC_LEARNING_RATE = 0.1
+NETWORK_LEARNING_RATE = 0.05
+N_UPDATES = 1000
+RECORD_EVERY = 10
+
+
+def sigmoid(x):
+    return 1 / (1 + np.exp(-x))
+
+
+def binary_cross_entropy(probability, y) -> float:
+    """Mean binary cross-entropy of probabilities against 0/1 labels."""
+    p = np.clip(np.asarray(probability, dtype=np.float64), EPSILON, 1.0 - EPSILON)
+    y = np.asarray(y, dtype=np.float64)
+    # np.log1p is a numerically stable way to compute the log of the complement of
+    # a probability
+    return float(-np.mean(y * np.log(p) + (1.0 - y) * np.log1p(-p))) 
+
+
+def classification_error(probability, y, threshold: float = 0.5) -> float:
+    """Fraction of examples whose thresholded probability differs from ``y``."""
+    return float(np.mean((np.asarray(probability) >= threshold) != np.asarray(y)))
+
+'''
+def numeric_gradient(function, parameter, eps: float = 1e-6) -> np.ndarray:
+    """Central-difference gradient of ``function()`` with respect to ``parameter``.
+
+    ``function`` takes no arguments and returns a scalar; ``parameter`` is
+    perturbed in place and restored. Use it for the Section 4 gradient check.
+    """
+    gradient = np.zeros_like(parameter, dtype=np.float64)
+    iterator = np.nditer(parameter, flags=["multi_index"])
+    for _ in iterator:
+        index = iterator.multi_index
+        original = parameter[index]
+        parameter[index] = original + eps
+        plus = function()
+        parameter[index] = original - eps
+        minus = function()
+        parameter[index] = original
+        gradient[index] = (plus - minus) / (2.0 * eps)
+    return gradient
+'''
+
+class TrainingHistory:
+    """Per-update diagnostics, recorded as plain lists and exported as arrays.
+
+    Metric names are free-form; ``fit`` should record ``objective``,
+    ``train_bce`` and ``train_error`` always, plus ``val_bce`` and
+    ``val_error`` when a validation split is supplied.
+    """
+
+    def __init__(self) -> None:
+        self.updates: list[int] = []
+        self.metrics: dict[str, list[float]] = {}
+
+    def record(self, update: int, **metrics: float) -> None:
+        """Append one diagnostic row at ``update``."""
+        self.updates.append(int(update))
+        for name, value in metrics.items():
+            self.metrics.setdefault(name, []).append(float(value))
+
+    def as_arrays(self) -> dict[str, np.ndarray]:
+        """Return ``{"update": ..., <metric>: ...}`` for saving or plotting."""
+        arrays: dict[str, np.ndarray] = {
+            "update": np.asarray(self.updates, dtype=np.int64)
+        }
+        for name, values in self.metrics.items():
+            arrays[name] = np.asarray(values, dtype=np.float64)
+        return arrays
+
+
+class LogisticRegression:
+    """Binary logistic regression with an L2 penalty on the weights.
+
+    Parameters
+    ----------
+    learning_rate : step size for full-batch gradient descent.
+    l2 : penalty weight, ``l2 / 2 * ||w||^2``; the bias is not penalized.
+    n_updates : number of full-gradient updates (1,000 in Section 5).
+    record_every : diagnostic interval; update 0 and the final update are
+        always recorded.
+
+    Attributes (set by ``fit``)
+    ---------------------------
+    weights_ : shape ``(d,)``.
+    bias_ : scalar.
+    history_ : the returned :class:`TrainingHistory`.
+    """
+
+    def __init__(
+        self,
+        learning_rate: float = LOGISTIC_LEARNING_RATE,
+        l2: float = 0.0, # defaults to 0 if not specified
+        n_updates: int = N_UPDATES,
+        record_every: int = RECORD_EVERY,
+    ) -> None:
+        self.learning_rate = float(learning_rate)
+        self.l2 = float(l2)
+        self.n_updates = int(n_updates)
+        self.record_every = int(record_every)
+        self.weights_: np.ndarray | None = None
+        self.bias_: float = 0.0
+        self.history_: TrainingHistory | None = None
+
+    def init_parameters(self, n_features: int) -> tuple[np.ndarray, float]:
+        """Return ``(w, b)``; Section 5 starts every parameter at zero."""
+        raise NotImplementedError
+
+    def decision_function(self, U: np.ndarray) -> np.ndarray:
+        """Return ``U @ weights_ + bias_``, shape ``(n,)``."""
+        raise NotImplementedError
+
+    def predict_proba(self, U: np.ndarray) -> np.ndarray:
+        """Return ``sigmoid(decision_function(U))``, shape ``(n,)``."""
+        raise NotImplementedError
+
+    def predict(self, U: np.ndarray) -> np.ndarray:
+        """Return ``(predict_proba(U) >= 0.5)`` as an ``int64`` array."""
+        raise NotImplementedError
+
+    def loss(self, U: np.ndarray, y: np.ndarray) -> float:
+        """Unregularized mean binary cross-entropy."""
+        raise NotImplementedError
+
+    def objective(self, U: np.ndarray, y: np.ndarray) -> float:
+        """``loss(U, y) + l2 / 2 * ||weights_||^2``."""
+        raise NotImplementedError
+
+    def gradients(self, U: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, float]:
+        """Return ``(dObjective/dw, dObjective/db)`` of shapes ``(d,)`` and scalar."""
+        raise NotImplementedError
+
+    def fit(
+        self,
+        U: np.ndarray,
+        y: np.ndarray,
+        U_val: np.ndarray | None = None,
+        y_val: np.ndarray | None = None,
+    ) -> TrainingHistory:
+        """Run exactly ``n_updates`` updates and return the diagnostics.
+
+        Record at update 0, every ``record_every`` updates, and after the last
+        update: ``objective``, ``train_bce``, ``train_error`` and, when a
+        validation split is given, ``val_bce`` and ``val_error``. Stop and
+        report if the loss or a gradient becomes non-finite (Section 5).
+        """
+        raise NotImplementedError
+
+
+class ReLUNetwork:
+    """``U -> ReLU(U W1^T + b1) -> sigmoid(A1 W2^T + b2)``, one hidden layer.
+
+    Initialization follows Section 3: ``W1`` of shape ``(h, d)`` has entries
+    drawn independently from ``N(0, 2 / d)``, ``W2`` of shape ``(1, h)`` from
+    ``N(0, 1 / h)`` (these are variances, so pass ``sqrt(2 / d)`` and
+    ``sqrt(1 / h)`` as standard deviations), and all biases start at zero.
+
+    Attributes (set by ``fit``)
+    ---------------------------
+    weights1_ : shape ``(h, d)``.
+    biases1_ : shape ``(h,)``.
+    weights2_ : shape ``(1, h)``.
+    biases2_ : shape ``(1,)``.
+    history_ : the returned :class:`TrainingHistory`.
+    """
+
+    def __init__(
+        self,
+        hidden: int = 16,
+        learning_rate: float = NETWORK_LEARNING_RATE,
+        l2: float = 0.0,
+        n_updates: int = N_UPDATES,
+        record_every: int = RECORD_EVERY,
+        seed: int = 0,
+    ) -> None:
+        self.hidden = int(hidden)
+        self.learning_rate = float(learning_rate)
+        self.l2 = float(l2)
+        self.n_updates = int(n_updates)
+        self.record_every = int(record_every)
+        self.seed = int(seed)
+        self.weights1_: np.ndarray | None = None
+        self.biases1_: np.ndarray | None = None
+        self.weights2_: np.ndarray | None = None
+        self.biases2_: np.ndarray | None = None
+        self.history_: TrainingHistory | None = None
+
+    def init_parameters(
+        self, n_features: int, rng: np.random.Generator | None = None
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+        """Return ``(W1, b1, W2, b2)`` drawn from a fresh ``default_rng(seed)``."""
+        raise NotImplementedError
+
+    def forward(self, U: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Return ``(A1, p)``: post-ReLU hidden activations and probabilities."""
+        raise NotImplementedError
+
+    def predict_proba(self, U: np.ndarray) -> np.ndarray:
+        """Return the output probabilities, shape ``(n,)``."""
+        raise NotImplementedError
+
+    def predict(self, U: np.ndarray) -> np.ndarray:
+        """Return ``(predict_proba(U) >= 0.5)`` as an ``int64`` array."""
+        raise NotImplementedError
+
+    def loss(self, U: np.ndarray, y: np.ndarray) -> float:
+        """Unregularized mean binary cross-entropy."""
+        raise NotImplementedError
+
+    def objective(self, U: np.ndarray, y: np.ndarray) -> float:
+        """``loss(U, y) + l2 / 2 * (||W1||^2 + ||W2||^2)``."""
+        raise NotImplementedError
+
+    def gradients(
+        self, U: np.ndarray, y: np.ndarray
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+        """Return ``(dW1, db1, dW2, db2)`` with the shapes of the parameters."""
+        raise NotImplementedError
+
+    def fit(
+        self,
+        U: np.ndarray,
+        y: np.ndarray,
+        U_val: np.ndarray | None = None,
+        y_val: np.ndarray | None = None,
+    ) -> TrainingHistory:
+        """Run exactly ``n_updates`` updates and return the diagnostics.
+
+        Reinitialize from scratch with ``seed`` on every call (Section 3) and
+        record the same metrics as :meth:`LogisticRegression.fit`.
+        """
+        raise NotImplementedError
+
+
+class LinearSVM:
+    """Soft-margin linear SVM baseline (``sklearn.svm.SVC(kernel="linear")``).
+
+    Only ``C`` is selected (Section 5). The SVM exposes scores rather than
+    probabilities, so no ``predict_proba``/``loss`` is provided and its
+    cross-entropy stays blank in the results table.
+    """
+
+    def __init__(self, C: float = 1.0) -> None:
+        self.C = float(C)
+        self.model_ = None
+
+    def fit(self, U: np.ndarray, y: np.ndarray) -> "LinearSVM":
+        """Fit a deterministic linear SVC and return ``self``."""
+        from sklearn.svm import SVC
+
+        self.model_ = SVC(kernel="linear", C=self.C).fit(U, y)
+        return self
+
+    def decision_function(self, U: np.ndarray) -> np.ndarray:
+        """Return the signed distance to the hyperplane, shape ``(n,)``."""
+        return self.model_.decision_function(U)
+
+    def predict(self, U: np.ndarray) -> np.ndarray:
+        """Return the predicted 0/1 labels, shape ``(n,)``."""
+        return self.model_.predict(U)
