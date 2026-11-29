@@ -71,9 +71,11 @@ The three classifiers compared in Section 5, all on standardized features `U`
   `NETWORK_SEEDS` and `SVM_C_CHOICES`.
 - `LinearSVM` wraps `sklearn.svm.SVC(kernel="linear")`; it exposes scores only,
   so it has no `predict_proba`/`loss`.
-- `sigmoid`, `binary_cross_entropy`, `classification_error` and
+- `sigmoid`, `binary_cross_entropy_from_logits`, `classification_error` and
   `numeric_gradient` are module-level helpers (the last for the Section 4
-  gradient check).
+  gradient check). Cross-entropy is evaluated in logit space
+  (`log(1 + exp(z))` via `np.logaddexp`), so saturated predictions stay finite
+  and exact instead of collapsing to `nan` or being clipped at 1e-12.
 
 The bodies of `LogisticRegression`/`ReLUNetwork` (`init_parameters`,
 `gradients`, `fit`, …) still raise `NotImplementedError`.

@@ -26,7 +26,7 @@ import numpy as np
 
 __all__ = [
     "sigmoid",
-    "binary_cross_entropy",
+    "binary_cross_entropy_from_logits",
     "classification_error",
     "numeric_gradient",
     "TrainingHistory",
@@ -54,7 +54,8 @@ def sigmoid(x):
     return 1 / (1 + np.exp(-x))
 '''
 
-# stable sigmoid to avoid overflow
+# stable sigmoid to avoid overflow to inf and RuntimeWarning
+# results are identical to the naive version
 def sigmoid(x):
     x = np.asarray(x, dtype=float)
     out = np.empty_like(x)
@@ -65,13 +66,37 @@ def sigmoid(x):
     return out
 
 
+def binary_cross_entropy_from_logits(logits, y) -> float:
+    """Mean binary cross-entropy computed directly from the logits.
+
+    With ``p = sigmoid(z)`` the two terms are ``-log p = log(1 + exp(-z))`` and
+    ``-log(1 - p) = log(1 + exp(z))``, so no probability is ever subtracted from
+    one. Computing it in probability space is what breaks down here: ``p``
+    rounds to exactly ``1`` around ``z = 37``, and then ``0 * log(0)`` turns
+    into ``nan`` (or an ``inf`` that has to be hidden by clipping).
+    """
+    z = np.asarray(logits, dtype=np.float64)
+    y = np.asarray(y, dtype=np.float64)
+    # np.logaddexp(0, u) is log(1 + exp(u)) without overflowing for large u.
+    return float(
+        np.mean(y * np.logaddexp(0.0, -z) + (1.0 - y) * np.logaddexp(0.0, z))
+    )
+
+'''
 def binary_cross_entropy(probability, y) -> float:
-    """Mean binary cross-entropy of probabilities against 0/1 labels."""
+    """Mean binary cross-entropy of probabilities against 0/1 labels.
+
+    Superseded by ``binary_cross_entropy_from_logits``: clipping the
+    probabilities keeps the result finite, but caps the loss at
+    ``-log(EPSILON)`` and misreports saturated predictions.
+    """
     p = np.clip(np.asarray(probability, dtype=np.float64), EPSILON, 1.0 - EPSILON)
     y = np.asarray(y, dtype=np.float64)
     # np.log1p is a numerically stable way to compute the log of the complement of
     # a probability
-    return float(-np.mean(y * np.log(p) + (1.0 - y) * np.log1p(-p))) 
+    return float(-np.mean(y * np.log(p) + (1.0 - y) * np.log1p(-p)))
+'''
+
 
 
 def classification_error(probability, y, threshold: float = 0.5) -> float:
@@ -179,7 +204,7 @@ class LogisticRegression:
 
     def loss(self, U: np.ndarray, y: np.ndarray) -> float:
         """Unregularized mean binary cross-entropy."""
-        return binary_cross_entropy(self.predict_proba(U), y)
+        return binary_cross_entropy_from_logits(self.decision_function(U), y)
 
     def objective(self, U: np.ndarray, y: np.ndarray) -> float:
         """``loss(U, y) + l2 / 2 * ||weights_||^2``."""
