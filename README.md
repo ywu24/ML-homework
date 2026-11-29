@@ -34,4 +34,48 @@ standardizer, splits = standardize_splits(data)
 U_train, U_val, U_test = splits["train"], splits["val"], splits["test"]
 ```
 
+## Section 4 checks — `src/checks.py`
+
+Sanity checks for the three supplied datasets (`linear`, `xor`, `circles`).
+
+- For every split: shape of `X`, `y` and `U` matches `EXPECTED` from
+  `load_data.py`, all entries are finite, labels are `{0, 1}`, the cached labels
+  are unchanged, and `U` equals `standardizer.transform(X)`.
+- For the training split: per-coordinate mean ≈ 0 and standard deviation ≈ 1
+  (tolerance `1e-12`).
+- Each dataset is checked against the archive in `data/` and the standardized
+  splits returned by `load_standardized`, so the cached `.npz` in
+  `src/processed_data/` is validated too.
+
+Run it as a script (needs numpy):
+
+```bash
+python src/checks.py
+```
+
+## Models — `src/models.py`
+
+The three classifiers compared in Section 5, all on standardized features `U`
+(biases are separate parameters, so no ones column is appended).
+
+- Shared interface: `fit(U, y, U_val=None, y_val=None)`, `decision_function(U)`,
+  `predict_proba(U)`, `predict(U)`, `loss(U, y)` (unregularized mean BCE) and
+  `objective(U, y)` (BCE + `l2 / 2 * ||W||^2`, biases unpenalized).
+- `TrainingHistory` stores per-update diagnostics column-wise
+  (`objective`, `train_bce`, `train_error`, plus `val_bce`/`val_error`) and
+  exports them with `as_arrays()` for plotting or `np.savez`.
+- `LogisticRegression` and `ReLUNetwork` use full-batch gradient descent:
+  exactly `N_UPDATES` updates, logging at update 0, every `RECORD_EVERY`
+  updates, and the final iterate. Grids are prescribed in
+  `LOGISTIC_L2_CHOICES`, `NETWORK_HIDDEN_CHOICES`, `NETWORK_L2_CHOICES`,
+  `NETWORK_SEEDS` and `SVM_C_CHOICES`.
+- `LinearSVM` wraps `sklearn.svm.SVC(kernel="linear")`; it exposes scores only,
+  so it has no `predict_proba`/`loss`.
+- `sigmoid`, `binary_cross_entropy`, `classification_error` and
+  `numeric_gradient` are module-level helpers (the last for the Section 4
+  gradient check).
+
+The bodies of `LogisticRegression`/`ReLUNetwork` (`init_parameters`,
+`gradients`, `fit`, …) still raise `NotImplementedError`.
+
 Run from `src/` or add `src/` to `PYTHONPATH`.
