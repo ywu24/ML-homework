@@ -18,7 +18,7 @@ Shared model interface
     metric (Section 5.3).
 ``objective(U, y)``
     The optimized regularized training objective,
-    ``loss(U, y) + l2 / 2 * ||W||^2``, with the biases left unpenalized.
+    ``loss(U, y) + l2 * ||W||^2``, with the biases left unpenalized.
 """
 from __future__ import annotations
 
@@ -160,7 +160,7 @@ class LogisticRegression:
     Parameters
     ----------
     learning_rate : step size for full-batch gradient descent.
-    l2 : penalty weight, ``l2 / 2 * ||w||^2``; the bias is not penalized.
+    l2 : penalty weight, ``l2 * ||w||^2``; the bias is not penalized.
     n_updates : number of full-gradient updates (1,000 in Section 5).
     record_every : diagnostic interval; update 0 and the final update are
         always recorded.
@@ -209,7 +209,7 @@ class LogisticRegression:
         return binary_cross_entropy_from_logits(self.decision_function(U), y)
 
     def objective(self, U: np.ndarray, y: np.ndarray) -> float:
-        """``loss(U, y) + l2 / 2 * ||weights_||^2``."""
+        """``loss(U, y) + l2 * ||weights_||^2``."""
         assert self.weights_ is not None, "call fit() first"
         return self.loss(U, y) + self.l2 * float(self.weights_ @ self.weights_)
 
@@ -396,27 +396,55 @@ class ReLUNetwork:
         self, n_features: int, rng: np.random.Generator | None = None
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         """Return ``(W1, b1, W2, b2)`` drawn from a fresh ``default_rng(seed)``."""
-        raise NotImplementedError
+        rng = np.random.default_rng(self.seed) if rng is None else rng
+        W1 = np.asarray([rng.normal(loc=0.0, scale=np.sqrt(2.0/n_features), size=n_features) for i in range(self.hidden)])
+        b1 = np.zeros(self.hidden)
+        W2 = rng.normal(
+            loc=0.0,
+            scale=np.sqrt(1.0 / self.hidden),
+            size=(1, self.hidden),
+        )
+        b2 = np.zeros(1)
+        
+        return (W1, b1, W2, b2)
 
-    def forward(self, U: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-        """Return ``(A1, p)``: post-ReLU hidden activations and probabilities."""
-        raise NotImplementedError
-
+    def forward(self, U: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Return ``(A1, Z2, p)``: hidden activations, logits, and probabilities."""
+        #W1, b1, W2, b2 = self.init_parameters(U.shape[1])
+        assert self.weights1_ is not None, "call fit() first"
+        assert self.weights2_ is not None, "call fit() first"
+        assert self.biases1_ is not None, "call fit() first"
+        assert self.biases2_ is not None, "call fit() first"
+        
+        Z1 = U @ self.weights1_.T + self.biases1_ # (n,d) (d,h) @  = (n,h) -> (n,h) + (h,1) = (n,h)
+        A1 = np.maximum(Z1, 0) # ReLU
+        Z2 = A1 @ self.weights2_.T + self.biases2_ # (n,h) @ (h,1) = (n,1) -> (n,1) + (1,1) = (n,1)
+        p = sigmoid(Z2)
+        
+        return (A1, Z2.ravel(), p.ravel()) # ravel to transform from (n,1) to (n,)
+    
     def predict_proba(self, U: np.ndarray) -> np.ndarray:
         """Return the output probabilities, shape ``(n,)``."""
-        raise NotImplementedError
+        _, _, p = self.forward(U)
+        return p
 
     def predict(self, U: np.ndarray) -> np.ndarray:
         """Return ``(predict_proba(U) >= 0.5)`` as an ``int64`` array."""
-        raise NotImplementedError
+        return (self.predict_proba(U) >= 0.5).astype(np.int64)
 
     def loss(self, U: np.ndarray, y: np.ndarray) -> float:
         """Unregularized mean binary cross-entropy."""
-        raise NotImplementedError
+        _, Z2, _ = self.forward(U)
+        return binary_cross_entropy_from_logits(Z2, y)
 
     def objective(self, U: np.ndarray, y: np.ndarray) -> float:
-        """``loss(U, y) + l2 / 2 * (||W1||^2 + ||W2||^2)``."""
-        raise NotImplementedError
+        """``loss(U, y) + l2 * (||W1||^2 + ||W2||^2)``."""
+        assert self.weights1_ is not None, "call fit() first"
+        assert self.weights2_ is not None, "call fit() first"
+
+        return self.loss(U, y) + self.l2 * float(
+            np.sum(self.weights1_ ** 2) + np.sum(self.weights2_ ** 2)
+        )
 
     def gradients(
         self, U: np.ndarray, y: np.ndarray

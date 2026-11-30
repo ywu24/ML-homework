@@ -60,7 +60,7 @@ The three classifiers compared in Section 5, all on standardized features `U`
 
 - Shared interface: `fit(U, y, U_val=None, y_val=None)`, `decision_function(U)`,
   `predict_proba(U)`, `predict(U)`, `loss(U, y)` (unregularized mean BCE) and
-  `objective(U, y)` (BCE + `l2 / 2 * ||W||^2`, biases unpenalized).
+  `objective(U, y)` (BCE + `l2 * ||W||^2`, biases unpenalized).
 - `TrainingHistory` stores per-update diagnostics column-wise
   (`objective`, `train_bce`, `train_error`, plus `val_bce`/`val_error`) and
   exports them with `as_arrays()` for plotting or `np.savez`.
