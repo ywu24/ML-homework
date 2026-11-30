@@ -22,6 +22,8 @@ Shared model interface
 """
 from __future__ import annotations
 
+import sys
+
 import numpy as np
 
 __all__ = [
@@ -230,8 +232,8 @@ class LogisticRegression:
         self,
         U: np.ndarray,
         y: np.ndarray,
-        U_val: np.ndarray | None = None,
-        y_val: np.ndarray | None = None,
+        U_val: np.ndarray | None = None, # validation set U
+        y_val: np.ndarray | None = None, # validation set y
     ) -> TrainingHistory:
         """Run exactly ``n_updates`` updates and return the diagnostics.
 
@@ -240,9 +242,116 @@ class LogisticRegression:
         validation split is given, ``val_bce`` and ``val_error``. Stop and
         report if the loss or a gradient becomes non-finite (Section 5).
         """
-        
-        #TODO: check for finiteness of gradients, weights and losses
-        raise NotImplementedError
+        U = np.asarray(U, dtype=np.float64)
+        y = np.asarray(y, dtype=np.float64)
+        if (U_val is None) != (y_val is None):
+            raise ValueError("U_val and y_val must be provided together")
+        use_val = U_val is not None and y_val is not None
+        if use_val:
+            U_val = np.asarray(U_val, dtype=np.float64)
+            y_val = np.asarray(y_val, dtype=np.float64)
+
+        self.weights_, self.bias_ = self.init_parameters(U.shape[1])
+        history = TrainingHistory()
+
+        def report_non_finite(
+            update: int,
+            quantity: str,
+            detail: str = "",
+            *,
+            stopping: bool = True,
+        ) -> None:
+            """Announce a non-finite value and whether it stops training."""
+            suffix = f" ({detail})" if detail else ""
+            action = "stopping training." if stopping else "continuing."
+            print(
+                f"LogisticRegression.fit: non-finite {quantity}{suffix} at "
+                f"update {update}; {action}",
+                file=sys.stderr,
+            )
+
+        def report_non_finite_metrics(
+            update: int, metrics: dict[str, float], *, stopping: bool
+        ) -> None:
+            for name, value in metrics.items():
+                if not np.isfinite(value):
+                    report_non_finite(
+                        update, name, f"value={value}", stopping=stopping
+                    )
+
+        def record(update: int, train_bce: float) -> dict[str, float]:
+            """Snapshot the requested diagnostics at ``update``."""
+            metrics = {
+                "objective": self.objective(U, y),
+                "train_bce": train_bce, # use the precomputed value for efficiency
+                "train_error": classification_error(self.predict_proba(U), y),
+            }
+            if use_val:
+                metrics["val_bce"] = self.loss(U_val, y_val)
+                metrics["val_error"] = classification_error(
+                    self.predict_proba(U_val), y_val
+                )
+            history.record(update, **metrics)
+            return metrics
+
+        # Update 0 is the initialization, before any gradient step.
+        metrics = record(0, self.loss(U, y))
+        bad_init = [
+            name
+            for name in ("objective", "train_bce")
+            if not np.isfinite(metrics[name])
+        ]
+        if bad_init:
+            report_non_finite_metrics(0, metrics, stopping=True)
+            self.history_ = history
+            return history
+        report_non_finite_metrics(0, metrics, stopping=False)
+
+        for update in range(1, self.n_updates + 1):
+            dw, db = self.gradients(U, y)
+            if not np.isfinite(dw).all():
+                report_non_finite(
+                    update,
+                    "gradient dObjective/dw",
+                    f"{np.count_nonzero(~np.isfinite(dw))} non-finite entries",
+                )
+            if not np.isfinite(db):
+                report_non_finite(update, "gradient dObjective/db", f"value={db}")
+            if not (np.isfinite(dw).all() and np.isfinite(db)):
+                break
+
+            new_weights = self.weights_ - self.learning_rate * dw
+            new_bias = self.bias_ - self.learning_rate * db
+
+            # A step that makes the parameters non-finite is the divergence
+            # point: keep the last finite iterate and stop.
+            if not np.isfinite(new_weights).all():
+                report_non_finite(
+                    update,
+                    "weights after update",
+                    f"{np.count_nonzero(~np.isfinite(new_weights))} "
+                    "non-finite entries",
+                )
+            if not np.isfinite(new_bias):
+                report_non_finite(update, "bias after update", f"value={new_bias}")
+            if not (np.isfinite(new_weights).all() and np.isfinite(new_bias)):
+                break
+
+            self.weights_ = new_weights
+            self.bias_ = new_bias
+
+            # Check the loss on every update
+            train_bce = self.loss(U, y)
+            if not np.isfinite(train_bce):
+                report_non_finite(update, "train_bce", f"value={train_bce}")
+                break
+
+            if update % self.record_every == 0 or update == self.n_updates:
+                metrics = record(update, train_bce)
+                report_non_finite_metrics(update, metrics, stopping=False)
+
+        self.history_ = history
+        return history
 
 
 class ReLUNetwork:
