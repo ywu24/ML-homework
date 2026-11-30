@@ -211,14 +211,14 @@ class LogisticRegression:
     def objective(self, U: np.ndarray, y: np.ndarray) -> float:
         """``loss(U, y) + l2 / 2 * ||weights_||^2``."""
         assert self.weights_ is not None, "call fit() first"
-        return self.loss(U, y) + (self.l2 / 2.0) * float(self.weights_ @ self.weights_)
+        return self.loss(U, y) + self.l2 * float(self.weights_ @ self.weights_)
 
     def gradients(self, U: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, float]:
         """Return ``(dObjective/dw, dObjective/db)`` of shapes ``(d,)`` and scalar."""
         err = self.predict_proba(U) - y
         n = U.shape[0]
         assert self.weights_ is not None, "call fit() first"
-        reg = self.l2 * self.weights_ # regularization term
+        reg = 2 * self.l2 * self.weights_ # regularization term
         
         # dObjective/dw
         dw = (U.T @ err)/n + reg
