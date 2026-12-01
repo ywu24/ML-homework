@@ -3,3 +3,14 @@ X (unifying b and W would require us to add a column of 1s to X).
 
 don't recompute mean and deviation for validation and test sets to 
 avoid data leakage.
+
+logistic reg: its straight boundary wx+b>=0 can predict linear dataset quite well, cannot perform well on non linearly separable datasets like XOR and noisy circles (even if not noisy).
+neural net: logistic can be represented with a nn so it can predict linear boundaries (linear dataset). Futhermore, neural net can also predict non-linear boundaries thanks 
+to the non-linear activation functions (in our case, ReLU). So it can predict xor and circles (even if not perfectly, due to the noise in circles dataset) given a good choice of 
+hyperparameters (+ seed) and enough training budget. 
+
+SVM: Both logistic regression and the linear SVM have affine boundaries, so I expect both to succeed on linear and to be near chance on xor and circles. 
+Agreement between them would indicate that the logistic model's failures reflect the model class rather than my optimizer;
+the network is the only model that can represent the nonlinear boundaries.
+
+Note that the loss/obj of logistic and lSVM differs so we should compare them only by classification error.
