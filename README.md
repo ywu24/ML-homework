@@ -83,7 +83,32 @@ The three classifiers compared in Section 5, all on standardized features `U`
   (`log(1 + exp(z))` via `np.logaddexp`), so saturated predictions stay finite
   and exact instead of collapsing to `nan` or being clipped at 1e-12.
 
-The bodies of `LogisticRegression`/`ReLUNetwork` (`init_parameters`,
-`gradients`, `fit`, …) still raise `NotImplementedError`.
+Both handwritten models are fully implemented in `src/models.py`.
 
 Run from `src/` or add `src/` to `PYTHONPATH`.
+
+## Training and selection — `src/train.py`
+
+Loads the three standardized datasets (using `src/processed_data/` when
+present) and trains every candidate configuration on each dataset:
+
+- 3 logistic regressions: `l2 ∈ {0, 1e-3, 1e-2}`;
+- 12 networks: `h ∈ {2, 16}` × `l2 ∈ {0, 1e-3}` × seeds `{0, 1, 2}`;
+- 3 linear SVMs: `C ∈ {0.1, 1, 10}`.
+
+Selection uses only the validation split:
+
+- logistic: smallest final validation error; ties prefer larger `l2`;
+- SVM: smallest final validation error; ties prefer smaller `C`;
+- network: smallest mean validation error over the three seeds; ties prefer
+  smaller `h`, then larger `l2`. All three runs of the chosen configuration are
+  retained.
+
+Every candidate’s final validation metrics and per-update history are saved to
+`src/results/train_results.json` so the selection can be verified. The test
+split is never loaded or used.
+
+```bash
+python src/train.py
+python src/train.py --output path/to/results.json
+```
