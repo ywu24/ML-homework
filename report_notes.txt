@@ -14,3 +14,37 @@ Agreement between them would indicate that the logistic model's failures reflect
 the network is the only model that can represent the nonlinear boundaries.
 
 Note that the loss/obj of logistic and lSVM differs so we should compare them only by classification error.
+
+AFTER TRAINING:
+Observed selections:
+dataset	logistic	SVM	network
+linear	λ=0.01, err=0.0000	C=0.1, err=0.0000	h=2, λ=0.001, mean err=0.0000
+xor	λ=0.01, err=0.4770	C=0.1, err=0.4815	h=16, λ=0.001, mean err=0.1077
+circles	λ=0.01, err=0.4960	C=0.1, err=0.4960	h=16, λ=0.001, mean err=0.0505
+
+LINEAR:
+for logistic the chosen l2 is 0.01 simply for the tie-breaker, they all produce 0 val CE. l2 = 0 leads to a lower validation BCE, is it relevant? 
+Don't think so, since it is separable, the weights can go to infinite and the BCE will go to 0.
+
+XOR:
+logistic, same val CE, tie breaker for 0.01
+
+for ReLU NN, the final l2 is 0.001 but it's the result of a tie-breaker between 3 identical Val CEs. 
+L2 value is irrilevant but the number of hidden units is not, 16 is much better than 2 (not expressive enough).
+note that W initialization seems pretty impactful: 0.11 stdev for val CE
+
+svm, same val CE, tie breaker for C= 0.1
+
+
+CIRCLES:
+logistic, same val CE, tie breaker for 0.01
+
+NN, h=16 and l2 = 0.001 wins with a tie-breaker. 16 nodes are still much better than 2.
+initialization doesn't seem impactful, low stdev of 0.006-0.007 for h=2, next to 0 for h=16
+
+svm, same val CE, tie breaker for C= 0.1
+
+Extra:
+- CE for NN on circles and xor is not 0 because of noise.
+- as shown above, λ selection may be uninformative
+- A ReLU network with h=2 can have dead units for some seeds, so check the per-seed spread, since a large std there is worth discussing.
