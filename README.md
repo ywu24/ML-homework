@@ -46,6 +46,12 @@ Sanity checks for the three supplied datasets (`linear`, `xor`, `circles`).
 - Each dataset is checked against the archive in `data/` and the standardized
   splits returned by `load_standardized`, so the cached `.npz` in
   `src/processed_data/` is validated too.
+- Predictions for a few deterministic training examples are compared between the
+  vectorized `decision_function`/`forward`/`predict_proba` paths and a separate
+  per-example loop, for both `LogisticRegression` and `ReLUNetwork`.
+- Every weight and bias gradient returned by `gradients` is checked against the
+  shape of its parameter (`dw (d,)`, `db ()`; `dW1 (h, d)`, `db1 (h,)`,
+  `dW2 (1, h)`, `db2 (1,)`) and for finite values.
 
 Run it as a script (needs numpy):
 
