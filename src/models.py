@@ -20,6 +20,7 @@ Shared model interface
     The optimized regularized training objective,
     ``loss(U, y) + l2 * ||W||^2``, with the biases left unpenalized.
 """
+
 from __future__ import annotations
 
 import sys
@@ -51,10 +52,11 @@ NETWORK_LEARNING_RATE = 0.05
 N_UPDATES = 1000
 RECORD_EVERY = 10
 
-'''
+"""
 def sigmoid(x):
     return 1 / (1 + np.exp(-x))
-'''
+"""
+
 
 # stable sigmoid to avoid overflow to inf and RuntimeWarning
 # results are identical to the naive version
@@ -80,9 +82,8 @@ def binary_cross_entropy_from_logits(logits, y) -> float:
     z = np.asarray(logits, dtype=np.float64)
     y = np.asarray(y, dtype=np.float64)
     # np.logaddexp(0, u) is log(1 + exp(u)) without overflowing for large u.
-    return float(
-        np.mean(y * np.logaddexp(0.0, -z) + (1.0 - y) * np.logaddexp(0.0, z))
-    )
+    return float(np.mean(y * np.logaddexp(0.0, -z) + (1.0 - y) * np.logaddexp(0.0, z)))
+
 
 '''
 def binary_cross_entropy(probability, y) -> float:
@@ -100,10 +101,10 @@ def binary_cross_entropy(probability, y) -> float:
 '''
 
 
-
 def classification_error(probability, y, threshold: float = 0.5) -> float:
     """Fraction of examples whose thresholded probability differs from ``y``."""
     return float(np.mean((np.asarray(probability) >= threshold) != np.asarray(y)))
+
 
 '''
 def numeric_gradient(function, parameter, eps: float = 1e-6) -> np.ndarray:
@@ -125,6 +126,7 @@ def numeric_gradient(function, parameter, eps: float = 1e-6) -> np.ndarray:
         gradient[index] = (plus - minus) / (2.0 * eps)
     return gradient
 '''
+
 
 class TrainingHistory:
     """Per-update diagnostics, recorded as plain lists and exported as arrays.
@@ -175,7 +177,7 @@ class LogisticRegression:
     def __init__(
         self,
         learning_rate: float = LOGISTIC_LEARNING_RATE,
-        l2: float = 0.0, # defaults to 0 if not specified
+        l2: float = 0.0,  # defaults to 0 if not specified
         n_updates: int = N_UPDATES,
         record_every: int = RECORD_EVERY,
     ) -> None:
@@ -218,22 +220,22 @@ class LogisticRegression:
         err = self.predict_proba(U) - y
         n = U.shape[0]
         assert self.weights_ is not None, "call fit() first"
-        reg = 2 * self.l2 * self.weights_ # regularization term
-        
+        reg = 2 * self.l2 * self.weights_  # regularization term
+
         # dObjective/dw
-        dw = (U.T @ err)/n + reg
-        
+        dw = (U.T @ err) / n + reg
+
         # dObjective/db
-        db = float(err.sum()/n)
-        
+        db = float(err.sum() / n)
+
         return (dw, db)
 
     def fit(
         self,
         U: np.ndarray,
         y: np.ndarray,
-        U_val: np.ndarray | None = None, # validation set U
-        y_val: np.ndarray | None = None, # validation set y
+        U_val: np.ndarray | None = None,  # validation set U
+        y_val: np.ndarray | None = None,  # validation set y
     ) -> TrainingHistory:
         """Run exactly ``n_updates`` updates and return the diagnostics.
 
@@ -275,15 +277,13 @@ class LogisticRegression:
         ) -> None:
             for name, value in metrics.items():
                 if not np.isfinite(value):
-                    report_non_finite(
-                        update, name, f"value={value}", stopping=stopping
-                    )
+                    report_non_finite(update, name, f"value={value}", stopping=stopping)
 
         def record(update: int, train_bce: float) -> dict[str, float]:
             """Snapshot the requested diagnostics at ``update``."""
             metrics = {
                 "objective": self.objective(U, y),
-                "train_bce": train_bce, # use the precomputed value for efficiency
+                "train_bce": train_bce,  # use the precomputed value for efficiency
                 "train_error": classification_error(self.predict_proba(U), y),
             }
             if use_val:
@@ -397,7 +397,12 @@ class ReLUNetwork:
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         """Return ``(W1, b1, W2, b2)`` drawn from a fresh ``default_rng(seed)``."""
         rng = np.random.default_rng(self.seed) if rng is None else rng
-        W1 = np.asarray([rng.normal(loc=0.0, scale=np.sqrt(2.0/n_features), size=n_features) for i in range(self.hidden)])
+        W1 = np.asarray(
+            [
+                rng.normal(loc=0.0, scale=np.sqrt(2.0 / n_features), size=n_features)
+                for i in range(self.hidden)
+            ]
+        )
         b1 = np.zeros(self.hidden)
         W2 = rng.normal(
             loc=0.0,
@@ -405,27 +410,33 @@ class ReLUNetwork:
             size=(1, self.hidden),
         )
         b2 = np.zeros(1)
-        
+
         return (W1, b1, W2, b2)
 
-    def forward(self, U: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """Return ``(A1, Z2, p)``: hidden activations, logits, and probabilities."""
-        #W1, b1, W2, b2 = self.init_parameters(U.shape[1])
+    def forward(
+        self, U: np.ndarray
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+        """Return ``(Z1, A1, Z2, p)``: hidden activations, logits, and probabilities."""
+        # W1, b1, W2, b2 = self.init_parameters(U.shape[1])
         assert self.weights1_ is not None, "call fit() first"
         assert self.weights2_ is not None, "call fit() first"
         assert self.biases1_ is not None, "call fit() first"
         assert self.biases2_ is not None, "call fit() first"
-        
-        Z1 = U @ self.weights1_.T + self.biases1_ # (n,d) (d,h) @  = (n,h) -> (n,h) + (h,1) = (n,h)
-        A1 = np.maximum(Z1, 0) # ReLU
-        Z2 = A1 @ self.weights2_.T + self.biases2_ # (n,h) @ (h,1) = (n,1) -> (n,1) + (1,1) = (n,1)
+
+        Z1 = (
+            U @ self.weights1_.T + self.biases1_
+        )  # (n,d) (d,h) @  = (n,h) -> (n,h) + (h,1) = (n,h)
+        A1 = np.maximum(Z1, 0)  # ReLU
+        Z2 = (
+            A1 @ self.weights2_.T + self.biases2_
+        )  # (n,h) @ (h,1) = (n,1) -> (n,1) + (1,1) = (n,1)
         p = sigmoid(Z2)
-        
-        return (A1, Z2.ravel(), p.ravel()) # ravel to transform from (n,1) to (n,)
-    
+
+        return (Z1, A1, Z2.ravel(), p.ravel())  # ravel to transform from (n,1) to (n,)
+
     def predict_proba(self, U: np.ndarray) -> np.ndarray:
         """Return the output probabilities, shape ``(n,)``."""
-        _, _, p = self.forward(U)
+        _, _, _, p = self.forward(U)
         return p
 
     def predict(self, U: np.ndarray) -> np.ndarray:
@@ -434,7 +445,7 @@ class ReLUNetwork:
 
     def loss(self, U: np.ndarray, y: np.ndarray) -> float:
         """Unregularized mean binary cross-entropy."""
-        _, Z2, _ = self.forward(U)
+        _, _, Z2, _ = self.forward(U)
         return binary_cross_entropy_from_logits(Z2, y)
 
     def objective(self, U: np.ndarray, y: np.ndarray) -> float:
@@ -443,14 +454,32 @@ class ReLUNetwork:
         assert self.weights2_ is not None, "call fit() first"
 
         return self.loss(U, y) + self.l2 * float(
-            np.sum(self.weights1_ ** 2) + np.sum(self.weights2_ ** 2)
+            np.sum(self.weights1_**2) + np.sum(self.weights2_**2)
         )
 
     def gradients(
         self, U: np.ndarray, y: np.ndarray
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         """Return ``(dW1, db1, dW2, db2)`` with the shapes of the parameters."""
-        raise NotImplementedError
+        Z1, A1, Z2, p = self.forward(U)  # (n,h) (n,h) (n,) (n,)
+
+        dZ2 = (p - y) / p.shape[0]  # (n,)
+
+        dW2 = (
+            dZ2[None, :] @ A1 + 2 * self.l2 * self.weights2_
+        )  # (1,n) @ (n,h) = (1,h) -> (1,h) + (1,h) = (1,h)
+        db2 = dZ2.sum(axis=0, keepdims=True)  # (n,) -> (1,)
+
+        dZ1 = (
+            dZ2[:, None] @ self.weights2_ * (Z1 > 0)
+        )  # (n,1) @ (1,h) = (n,h) -> (n,h) * (n,h) = (n,h)
+
+        dW1 = (
+            dZ1.T @ U + 2 * self.l2 * self.weights1_
+        )  # (h,n) @ (n,d) = (h,d) -> (h,d) + (h,d) = (h,d)
+        db1 = dZ1.sum(axis=0)  # (n,h) -> (1,h) -> (h,)
+
+        return (dW1, db1, dW2, db2)
 
     def fit(
         self,
@@ -464,7 +493,153 @@ class ReLUNetwork:
         Reinitialize from scratch with ``seed`` on every call (Section 3) and
         record the same metrics as :meth:`LogisticRegression.fit`.
         """
-        raise NotImplementedError
+        U = np.asarray(U, dtype=np.float64)
+        y = np.asarray(y, dtype=np.float64)
+        if (U_val is None) != (y_val is None):
+            raise ValueError("U_val and y_val must be provided together")
+        use_val = U_val is not None and y_val is not None
+        if use_val:
+            U_val = np.asarray(U_val, dtype=np.float64)
+            y_val = np.asarray(y_val, dtype=np.float64)
+
+        self.weights1_, self.biases1_, self.weights2_, self.biases2_ = (
+            self.init_parameters(U.shape[1])
+        )
+        history = TrainingHistory()
+
+        def report_non_finite(
+            update: int,
+            quantity: str,
+            detail: str = "",
+            *,
+            stopping: bool = True,
+        ) -> None:
+            """Announce a non-finite value and whether it stops training."""
+            suffix = f" ({detail})" if detail else ""
+            action = "stopping training." if stopping else "continuing."
+            print(
+                f"ReLUNetwork.fit: non-finite {quantity}{suffix} at "
+                f"update {update}; {action}",
+                file=sys.stderr,
+            )
+
+        def report_non_finite_metrics(
+            update: int, metrics: dict[str, float], *, stopping: bool
+        ) -> None:
+            for name, value in metrics.items():
+                if not np.isfinite(value):
+                    report_non_finite(update, name, f"value={value}", stopping=stopping)
+
+        def record(update: int, train_bce: float) -> dict[str, float]:
+            """Snapshot the requested diagnostics at ``update``."""
+            metrics = {
+                "objective": self.objective(U, y),
+                "train_bce": train_bce,  # use the precomputed value for efficiency
+                "train_error": classification_error(self.predict_proba(U), y),
+            }
+            if use_val:
+                metrics["val_bce"] = self.loss(U_val, y_val)
+                metrics["val_error"] = classification_error(
+                    self.predict_proba(U_val), y_val
+                )
+            history.record(update, **metrics)
+            return metrics
+
+        # Update 0 is the initialization, before any gradient step.
+        metrics = record(0, self.loss(U, y))
+        bad_init = [
+            name
+            for name in ("objective", "train_bce")
+            if not np.isfinite(metrics[name])
+        ]
+        if bad_init:
+            report_non_finite_metrics(0, metrics, stopping=True)
+            self.history_ = history
+            return history
+        report_non_finite_metrics(0, metrics, stopping=False)
+
+        for update in range(1, self.n_updates + 1):
+            dW1, db1, dW2, db2 = self.gradients(U, y)
+            if not np.isfinite(dW1).all():
+                report_non_finite(
+                    update,
+                    "gradient dObjective/dW1",
+                    f"{np.count_nonzero(~np.isfinite(dW1))} non-finite entries",
+                )
+            if not np.isfinite(dW2).all():
+                report_non_finite(
+                    update,
+                    "gradient dObjective/dW2",
+                    f"{np.count_nonzero(~np.isfinite(dW2))} non-finite entries",
+                )
+            if not np.isfinite(db1).all():
+                report_non_finite(update, "gradient dObjective/db1", f"value={db1}")
+
+            if not np.isfinite(db2).all():
+                report_non_finite(update, "gradient dObjective/db2", f"value={db2}")
+
+            if not (
+                np.isfinite(dW1).all()
+                and np.isfinite(db1).all()
+                and np.isfinite(dW2).all()
+                and np.isfinite(db2).all()
+            ):
+                break
+
+            new_weights1 = self.weights1_ - self.learning_rate * dW1
+            new_biases1 = self.biases1_ - self.learning_rate * db1
+            new_weights2 = self.weights2_ - self.learning_rate * dW2
+            new_biases2 = self.biases2_ - self.learning_rate * db2
+
+            # A step that makes the parameters non-finite is the divergence
+            # point: keep the last finite iterate and stop.
+            if not np.isfinite(new_weights1).all():
+                report_non_finite(
+                    update,
+                    "weights1 after update",
+                    f"{np.count_nonzero(~np.isfinite(new_weights1))} "
+                    "non-finite entries",
+                )
+
+            if not np.isfinite(new_weights2).all():
+                report_non_finite(
+                    update,
+                    "weights2 after update",
+                    f"{np.count_nonzero(~np.isfinite(new_weights2))} "
+                    "non-finite entries",
+                )
+
+            if not np.isfinite(new_biases1).all():
+                report_non_finite(update, "bias1 after update", f"value={new_biases1}")
+
+            if not np.isfinite(new_biases2).all():
+                report_non_finite(update, "bias2 after update", f"value={new_biases2}")
+
+            if not (
+                np.isfinite(new_weights1).all()
+                and np.isfinite(new_biases1).all()
+                and np.isfinite(new_weights2).all()
+                and np.isfinite(new_biases2).all()
+            ):
+                break
+
+            self.weights1_ = new_weights1
+            self.biases1_ = new_biases1
+            self.weights2_ = new_weights2
+            self.biases2_ = new_biases2
+
+            # Check the loss on every update
+            train_bce = self.loss(U, y)
+            if not np.isfinite(train_bce):
+                report_non_finite(update, "train_bce", f"value={train_bce}")
+                break
+
+            if update % self.record_every == 0 or update == self.n_updates:
+                metrics = record(update, train_bce)
+                report_non_finite_metrics(update, metrics, stopping=False)
+
+        self.history_ = history
+        return history
 
 
 class LinearSVM:
