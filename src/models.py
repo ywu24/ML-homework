@@ -24,6 +24,7 @@ Shared model interface
 from __future__ import annotations
 
 import sys
+import time
 
 import numpy as np
 
@@ -172,6 +173,12 @@ class LogisticRegression:
     weights_ : shape ``(d,)``.
     bias_ : scalar.
     history_ : the returned :class:`TrainingHistory`.
+    train_time_seconds_ : wall-clock seconds for initialization plus updates.
+
+    The last attribute deliberately excludes every diagnostic evaluation
+    (objectives, losses and classification errors, on training or validation
+    data), so it measures the cost of parameter initialization and the
+    ``n_updates`` full-gradient updates.
     """
 
     def __init__(
@@ -188,6 +195,7 @@ class LogisticRegression:
         self.weights_: np.ndarray | None = None
         self.bias_: float = 0.0
         self.history_: TrainingHistory | None = None
+        self.train_time_seconds_: float = 0.0
 
     def init_parameters(self, n_features: int) -> tuple[np.ndarray, float]:
         """Return ``(w, b)``; Section 5 starts every parameter at zero."""
@@ -253,7 +261,9 @@ class LogisticRegression:
             U_val = np.asarray(U_val, dtype=np.float64)
             y_val = np.asarray(y_val, dtype=np.float64)
 
+        init_start = time.perf_counter()
         self.weights_, self.bias_ = self.init_parameters(U.shape[1])
+        training_seconds = time.perf_counter() - init_start
         history = TrainingHistory()
 
         def report_non_finite(
@@ -304,37 +314,49 @@ class LogisticRegression:
         if bad_init:
             report_non_finite_metrics(0, metrics, stopping=True)
             self.history_ = history
+            self.train_time_seconds_ = float(training_seconds)
             return history
         report_non_finite_metrics(0, metrics, stopping=False)
 
         for update in range(1, self.n_updates + 1):
+            # Time only the gradient computation and the parameter update.
+            # Every loss/error evaluation below is a diagnostic and is excluded.
+            step_start = time.perf_counter()
             dw, db = self.gradients(U, y)
-            if not np.isfinite(dw).all():
+            dw_finite = bool(np.isfinite(dw).all())
+            db_finite = bool(np.isfinite(db))
+            gradients_finite = dw_finite and db_finite
+            if gradients_finite:
+                new_weights = self.weights_ - self.learning_rate * dw
+                new_bias = self.bias_ - self.learning_rate * db
+                weights_finite = bool(np.isfinite(new_weights).all())
+                bias_finite = bool(np.isfinite(new_bias))
+                update_finite = weights_finite and bias_finite
+            training_seconds += time.perf_counter() - step_start
+
+            if not dw_finite:
                 report_non_finite(
                     update,
                     "gradient dObjective/dw",
                     f"{np.count_nonzero(~np.isfinite(dw))} non-finite entries",
                 )
-            if not np.isfinite(db):
+            if not db_finite:
                 report_non_finite(update, "gradient dObjective/db", f"value={db}")
-            if not (np.isfinite(dw).all() and np.isfinite(db)):
+            if not gradients_finite:
                 break
-
-            new_weights = self.weights_ - self.learning_rate * dw
-            new_bias = self.bias_ - self.learning_rate * db
 
             # A step that makes the parameters non-finite is the divergence
             # point: keep the last finite iterate and stop.
-            if not np.isfinite(new_weights).all():
+            if not weights_finite:
                 report_non_finite(
                     update,
                     "weights after update",
                     f"{np.count_nonzero(~np.isfinite(new_weights))} "
                     "non-finite entries",
                 )
-            if not np.isfinite(new_bias):
+            if not bias_finite:
                 report_non_finite(update, "bias after update", f"value={new_bias}")
-            if not (np.isfinite(new_weights).all() and np.isfinite(new_bias)):
+            if not update_finite:
                 break
 
             self.weights_ = new_weights
@@ -351,6 +373,7 @@ class LogisticRegression:
                 report_non_finite_metrics(update, metrics, stopping=False)
 
         self.history_ = history
+        self.train_time_seconds_ = float(training_seconds)
         return history
 
 
@@ -369,6 +392,12 @@ class ReLUNetwork:
     weights2_ : shape ``(1, h)``.
     biases2_ : shape ``(1,)``.
     history_ : the returned :class:`TrainingHistory`.
+    train_time_seconds_ : wall-clock seconds for initialization plus updates.
+
+    The last attribute deliberately excludes every diagnostic evaluation
+    (objectives, losses and classification errors, on training or validation
+    data), so it measures the cost of parameter initialization and the
+    ``n_updates`` full-gradient updates.
     """
 
     def __init__(
@@ -391,6 +420,7 @@ class ReLUNetwork:
         self.weights2_: np.ndarray | None = None
         self.biases2_: np.ndarray | None = None
         self.history_: TrainingHistory | None = None
+        self.train_time_seconds_: float = 0.0
 
     def init_parameters(
         self, n_features: int, rng: np.random.Generator | None = None
@@ -502,9 +532,11 @@ class ReLUNetwork:
             U_val = np.asarray(U_val, dtype=np.float64)
             y_val = np.asarray(y_val, dtype=np.float64)
 
+        init_start = time.perf_counter()
         self.weights1_, self.biases1_, self.weights2_, self.biases2_ = (
             self.init_parameters(U.shape[1])
         )
+        training_seconds = time.perf_counter() - init_start
         history = TrainingHistory()
 
         def report_non_finite(
@@ -555,72 +587,79 @@ class ReLUNetwork:
         if bad_init:
             report_non_finite_metrics(0, metrics, stopping=True)
             self.history_ = history
+            self.train_time_seconds_ = float(training_seconds)
             return history
         report_non_finite_metrics(0, metrics, stopping=False)
 
         for update in range(1, self.n_updates + 1):
+            # Time only the gradient computation and the parameter update.
+            # Every loss/error evaluation below is a diagnostic and is excluded.
+            step_start = time.perf_counter()
             dW1, db1, dW2, db2 = self.gradients(U, y)
-            if not np.isfinite(dW1).all():
+            dW1_finite = bool(np.isfinite(dW1).all())
+            db1_finite = bool(np.isfinite(db1).all())
+            dW2_finite = bool(np.isfinite(dW2).all())
+            db2_finite = bool(np.isfinite(db2).all())
+            gradients_finite = (
+                dW1_finite and db1_finite and dW2_finite and db2_finite
+            )
+            if gradients_finite:
+                new_weights1 = self.weights1_ - self.learning_rate * dW1
+                new_biases1 = self.biases1_ - self.learning_rate * db1
+                new_weights2 = self.weights2_ - self.learning_rate * dW2
+                new_biases2 = self.biases2_ - self.learning_rate * db2
+                weights1_finite = bool(np.isfinite(new_weights1).all())
+                biases1_finite = bool(np.isfinite(new_biases1).all())
+                weights2_finite = bool(np.isfinite(new_weights2).all())
+                biases2_finite = bool(np.isfinite(new_biases2).all())
+                update_finite = (
+                    weights1_finite
+                    and biases1_finite
+                    and weights2_finite
+                    and biases2_finite
+                )
+            training_seconds += time.perf_counter() - step_start
+
+            if not dW1_finite:
                 report_non_finite(
                     update,
                     "gradient dObjective/dW1",
                     f"{np.count_nonzero(~np.isfinite(dW1))} non-finite entries",
                 )
-            if not np.isfinite(dW2).all():
+            if not dW2_finite:
                 report_non_finite(
                     update,
                     "gradient dObjective/dW2",
                     f"{np.count_nonzero(~np.isfinite(dW2))} non-finite entries",
                 )
-            if not np.isfinite(db1).all():
+            if not db1_finite:
                 report_non_finite(update, "gradient dObjective/db1", f"value={db1}")
-
-            if not np.isfinite(db2).all():
+            if not db2_finite:
                 report_non_finite(update, "gradient dObjective/db2", f"value={db2}")
-
-            if not (
-                np.isfinite(dW1).all()
-                and np.isfinite(db1).all()
-                and np.isfinite(dW2).all()
-                and np.isfinite(db2).all()
-            ):
+            if not gradients_finite:
                 break
-
-            new_weights1 = self.weights1_ - self.learning_rate * dW1
-            new_biases1 = self.biases1_ - self.learning_rate * db1
-            new_weights2 = self.weights2_ - self.learning_rate * dW2
-            new_biases2 = self.biases2_ - self.learning_rate * db2
 
             # A step that makes the parameters non-finite is the divergence
             # point: keep the last finite iterate and stop.
-            if not np.isfinite(new_weights1).all():
+            if not weights1_finite:
                 report_non_finite(
                     update,
                     "weights1 after update",
                     f"{np.count_nonzero(~np.isfinite(new_weights1))} "
                     "non-finite entries",
                 )
-
-            if not np.isfinite(new_weights2).all():
+            if not weights2_finite:
                 report_non_finite(
                     update,
                     "weights2 after update",
                     f"{np.count_nonzero(~np.isfinite(new_weights2))} "
                     "non-finite entries",
                 )
-
-            if not np.isfinite(new_biases1).all():
+            if not biases1_finite:
                 report_non_finite(update, "bias1 after update", f"value={new_biases1}")
-
-            if not np.isfinite(new_biases2).all():
+            if not biases2_finite:
                 report_non_finite(update, "bias2 after update", f"value={new_biases2}")
-
-            if not (
-                np.isfinite(new_weights1).all()
-                and np.isfinite(new_biases1).all()
-                and np.isfinite(new_weights2).all()
-                and np.isfinite(new_biases2).all()
-            ):
+            if not update_finite:
                 break
 
             self.weights1_ = new_weights1
@@ -639,6 +678,7 @@ class ReLUNetwork:
                 report_non_finite_metrics(update, metrics, stopping=False)
 
         self.history_ = history
+        self.train_time_seconds_ = float(training_seconds)
         return history
 
 
