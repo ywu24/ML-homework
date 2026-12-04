@@ -1,5 +1,19 @@
 # Machine Learning Homework
 
+## Reproduce the results
+
+From the repository root, with `data/` present:
+
+```bash
+python src/checks.py          # Section 4 implementation checks
+python src/train.py           # Section 5.1/5.2 grid + validation selection
+python src/experiment_c.py    # Section 5.3 test evaluation, curves, timing
+```
+
+`train.py` writes `src/results/train_results.json`; `experiment_c.py` reads the
+frozen selections from it and writes `src/results/experiment_c.json`,
+`src/results/experiment_c_table.csv`, and the training-curve figures.
+
 ## Preprocessing — `src/standardize.py`
 
 Training-only coordinate standardization for the supplied datasets.
@@ -138,3 +152,81 @@ for Experiment C, but the test split is never evaluated or used for selection.
 python src/train.py
 python src/train.py --output path/to/results.json
 ```
+
+## Experiment C — `src/experiment_c.py`
+
+Evaluates the **frozen** selections on the test splits and records the
+training curves and wall-clock training time required by Section 5.3.
+
+- Reads the selected hyperparameters from `src/results/train_results.json`
+  (validation-only selection) and re-trains those models on the original
+  training split. Nothing is re-selected and the validation/test splits are
+  never used for fitting.
+- Reports classification error on train/validation/test for every selected
+  model (logistic, network, linear SVM, and, for XOR and circles,
+  mapped-feature logistic). For the probability models it also reports the
+  unregularized mean binary cross-entropy on each split; the SVM exposes scores
+  only, so its cross-entropy is blank.
+- Wall-clock training time is measured with `time.perf_counter()` around
+  parameter initialization and the 1,000 gradient computations and parameter
+  updates. All diagnostic evaluations (training/validation losses, objectives
+  and classification errors) are excluded. Each selected model is re-trained
+  three times with the same seed and data and the median is reported;
+  `--timing-repeats` changes this. The SVM's time is not recorded because the
+  library solver is not comparable with the two gradient-descent
+  implementations.
+- The noisy dataset is fixed to **circles** before any test result is
+  inspected. For circles the script plots the regularized training objective,
+  unregularized validation cross-entropy, training classification error and
+  validation classification error over updates for the selected logistic model
+  and for the three seeds of the selected network.
+- Re-training is checked against the frozen final diagnostics in
+  `train_results.json` (tolerance `1e-9`); a mismatch aborts with a clear
+  error.
+
+Outputs:
+
+- `src/results/experiment_c.json` — machine-readable per-split errors,
+  cross-entropies, timings, selected hyperparameters, consistency checks, and
+  the per-update curves for circles;
+- `src/results/experiment_c_table.csv` — the compact Section 6 table (network
+  values are mean ± sample standard deviation over seeds 0, 1, 2);
+- `src/results/figures/experiment_c_circles_training_curves.{png,pdf}` — the
+  four training curves.
+
+```bash
+python src/experiment_c.py
+python src/experiment_c.py --timing-repeats 5
+python src/experiment_c.py --no-figures
+```
+
+Requires `numpy`, `scikit-learn` (SVM baseline) and `matplotlib` (figures).
+
+### Does a decreasing objective imply decreasing classification error?
+
+No, not at every step. The optimized objective is a smooth surrogate that
+includes the weight penalty, while classification error is a step function of
+the thresholded predictions. On circles the selected network's regularized
+objective decreases essentially monotonically, yet the training error still
+rises on a few recorded updates (and validation error rises on a couple of
+steps for seed 1). Conversely, the selected logistic model's objective is
+almost flat near `log 2` while its training and validation error stay near
+0.49, because an affine boundary cannot represent the concentric classes. The
+unregularized validation cross-entropy can also move independently of the
+objective because it excludes the penalty and is evaluated on held-out data.
+So a lower objective is evidence about the optimization problem, not a
+guarantee about the 0/1 error at each iterate.
+
+### Environment used for the recorded Experiment C results
+
+- Machine: AMD Ryzen 5 4600H, 6 physical / 12 logical cores, Windows 11 Home
+  10.0.26200.
+- Python 3.14.3, `numpy` 2.4.4, `scikit-learn` 1.8.0, `matplotlib` 3.11.2.
+- Data files: `data/linear.npz`, `data/xor.npz`, `data/circles.npz` (the
+  standardized cache in `src/processed_data/` is rebuilt automatically if it is
+  missing).
+- `python src/experiment_c.py` takes about 64 s on this machine with the
+  default three timing repeats and figure generation; `--timing-repeats 1`
+  shortens the run.
+
+
