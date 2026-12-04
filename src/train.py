@@ -8,6 +8,12 @@ For each dataset this script runs the full Section 5 grid:
   ``NETWORK_L2_CHOICES``, each with seeds 0, 1, 2 (4 x 3 = 12 runs);
 * linear SVM: ``C`` in ``SVM_C_CHOICES`` (3 runs).
 
+For XOR and circles it also runs Experiment B (Section 5.2): the prescribed
+feature map is applied to the raw coordinates, a new standardizer is fitted on
+the mapped training features, and logistic regression is trained in the
+resulting three-dimensional space with the same grid, learning rate, update
+budget, and selection rule as above.
+
 Hyperparameters are selected per dataset from the *validation* split only:
 
 * logistic regression: smallest final validation classification error; ties
@@ -42,6 +48,8 @@ SRC_DIR = Path(__file__).resolve().parent
 ROOT_DIR = SRC_DIR.parent
 sys.path[:0] = [str(SRC_DIR), str(ROOT_DIR)]
 
+from features import FEATURE_DESCRIPTIONS, FEATURE_MAPS, map_splits
+from load_data import load_archive
 from models import (
     LOGISTIC_L2_CHOICES,
     NETWORK_HIDDEN_CHOICES,
@@ -53,9 +61,10 @@ from models import (
     LogisticRegression,
     ReLUNetwork,
 )
-from standardize import load_standardized
+from standardize import DATA_DIR, SPLITS, Standardizer, load_standardized
 
 DATASETS = ("linear", "xor", "circles")
+MAPPED_DATASETS = tuple(FEATURE_MAPS)
 DEFAULT_OUTPUT = SRC_DIR / "results" / "train_results.json"
 
 #: Metrics required for a handwritten run to count as eligible.
@@ -133,6 +142,42 @@ def train_logistic(
         models[float(l2)] = model
 
     return candidates, models
+
+
+def train_mapped_logistic(
+    name: str,
+    data: dict[str, np.ndarray],
+) -> tuple[dict[str, Any], dict[float, LogisticRegression]]:
+    """Experiment B: logistic regression on a prescribed mapped feature space.
+
+    The map is applied to the raw coordinates, a fresh standardizer is fitted on
+    the mapped training features only, and that standardizer is applied
+    unchanged to the mapped validation and test features. Logistic regression
+    then uses exactly the same grid, learning rate, update budget, and selection
+    rule as the original-input runs.
+    """
+    mapped = map_splits(name, data)
+    standardizer = Standardizer.fit(mapped["train"])
+    U = {split: standardizer.transform(mapped[split]) for split in SPLITS}
+    y = {split: data[f"y_{split}"] for split in SPLITS}
+
+    candidates, models = train_logistic(
+        U["train"], y["train"], U["val"], y["val"]
+    )
+    selected = _select_logistic(candidates)
+    result = {
+        "feature_map": FEATURE_MAPS[name],
+        "feature_names": list(FEATURE_DESCRIPTIONS[name]),
+        # Fitted on mapped training features only; kept so validation, test,
+        # new inputs, and plotting grids use exactly the same transformation.
+        "standardizer": {
+            "mean": standardizer.mean_.tolist(),
+            "scale": standardizer.scale_.tolist(),
+        },
+        "candidates": candidates,
+        "selected": selected,
+    }
+    return result, models
 
 
 def train_svm(
@@ -337,6 +382,16 @@ def train_dataset(
         U_train, y_train, U_val, y_val
     )
 
+    mapped_result = None
+    mapped_models: dict[float, LogisticRegression] = {}
+    if name in MAPPED_DATASETS:
+        print(
+            f"Experiment B: logistic regression on {FEATURE_MAPS[name]}",
+            flush=True,
+        )
+        data = load_archive(DATA_DIR / f"{name}.npz")
+        mapped_result, mapped_models = train_mapped_logistic(name, data)
+
     logistic_selected = _select_logistic(logistic_candidates)
     svm_selected = _select_svm(svm_candidates)
     network_selected, network_configurations = _select_network(network_candidates)
@@ -362,6 +417,9 @@ def train_dataset(
         "network": network_models,
         "svm": svm_models,
     }
+    if mapped_result is not None:
+        results["mapped_logistic"] = mapped_result
+        models["mapped_logistic"] = mapped_models
     return results, models
 
 
@@ -395,6 +453,18 @@ def _print_selection(name: str, results: dict[str, Any]) -> None:
             f"(sd={network['std_val_error']:.4f}, "
             f"seeds={[run['seed'] for run in network['runs']]})"
         )
+
+    mapped = results.get("mapped_logistic")
+    if mapped is not None:
+        mapped_selected = mapped["selected"]
+        if mapped_selected is None:
+            print("  mapped logistic: no eligible model")
+        else:
+            print(
+                f"  mapped logistic ({mapped['feature_map']}): "
+                f"l2={mapped_selected['l2']:g}, "
+                f"val error={mapped_selected['final_val_error']:.4f}"
+            )
 
 
 def train_all(
@@ -436,10 +506,27 @@ def train_all(
                     "seeds 0, 1, 2; ties prefer smaller h, then larger l2; all "
                     "three runs of the chosen configuration are kept"
                 ),
+                "mapped_logistic": (
+                    "same grid and rule as logistic regression on the original "
+                    "inputs: smallest final validation classification error; "
+                    "ties prefer the larger l2"
+                ),
+            },
+            "experiment_b": {
+                "datasets": list(MAPPED_DATASETS),
+                "feature_maps": {
+                    name: FEATURE_MAPS[name] for name in MAPPED_DATASETS
+                },
+                "standardization": (
+                    "A new standardizer is fitted on the mapped training "
+                    "features (ddof=0, zero scale replaced by 1) and applied "
+                    "unchanged to the mapped validation and test features."
+                ),
             },
             "note": (
-                "Selection uses only the validation split. The test split is "
-                "not loaded or evaluated here."
+                "Selection uses only the validation split. Mapped test features "
+                "are prepared for Experiment C but the test split is not "
+                "evaluated or used for selection here."
             ),
         },
         "datasets": all_results,

@@ -11,9 +11,16 @@ SRC_DIR = Path(__file__).resolve().parent
 ROOT_DIR = SRC_DIR.parent
 sys.path[:0] = [str(SRC_DIR), str(ROOT_DIR)]
 
+from features import FEATURE_MAPS, map_splits
 from load_data import EXPECTED, load_archive
 from models import LogisticRegression, ReLUNetwork, sigmoid
-from standardize import DATA_DIR, PROCESSED_DIR, SPLITS, load_standardized
+from standardize import (
+    DATA_DIR,
+    PROCESSED_DIR,
+    SPLITS,
+    Standardizer,
+    load_standardized,
+)
 
 DATASETS = ("linear", "xor", "circles")
 
@@ -126,6 +133,31 @@ def check_predictions_and_gradients(name: str, U: np.ndarray, y: np.ndarray) -> 
     check_network_predictions_and_gradients(name, U, y)
 
 
+def check_feature_map(name: str, data: dict[str, np.ndarray]) -> None:
+    """Experiment B: verify the prescribed map and its training-only scaling."""
+    assert name in FEATURE_MAPS, name
+    mapped = map_splits(name, data)
+    X_train = data["X_train"]
+
+    for split in SPLITS:
+        X = data[f"X_{split}"]
+        mapped_split = mapped[split]
+        assert mapped_split.shape == (X.shape[0], 3), (name, split, mapped_split.shape)
+        assert np.isfinite(mapped_split).all(), (name, split, "non-finite map")
+
+    assert np.allclose(mapped["train"][:, :2], X_train), (name, "first two columns")
+    if name == "xor":
+        expected = X_train[:, 0] * X_train[:, 1]
+    else:
+        expected = X_train[:, 0] ** 2 + X_train[:, 1] ** 2
+    assert np.allclose(mapped["train"][:, 2], expected), (name, "third column")
+
+    standardizer = Standardizer.fit(mapped["train"])
+    U_train = standardizer.transform(mapped["train"])
+    assert np.allclose(U_train.mean(axis=0), 0.0, atol=1e-12), name
+    assert np.allclose(U_train.std(axis=0), 1.0, atol=1e-12), name
+
+
 if __name__ == "__main__":
     for name in DATASETS:
         cached = (PROCESSED_DIR / f"{name}_standardized.npz").exists()
@@ -133,5 +165,9 @@ if __name__ == "__main__":
         standardizer, splits, labels = load_standardized(name)
         check_dataset(name, data, standardizer, splits, labels)
         check_predictions_and_gradients(name, splits["train"], labels["train"])
+        detail = "predictions and gradient shapes"
+        if name in FEATURE_MAPS:
+            check_feature_map(name, data)
+            detail += " and prescribed feature maps"
         source = "cache" if cached else "computed"
-        print(f"{name}: checks passed ({source}; predictions and gradient shapes)")
+        print(f"{name}: checks passed ({source}; {detail})")
