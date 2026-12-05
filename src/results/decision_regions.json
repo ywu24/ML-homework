@@ -1,0 +1,337 @@
+{
+  "meta": {
+    "generated_at": "2026-12-05T11:25:21.288995+00:00",
+    "experiment": "Section 6.2 decision regions and boundaries",
+    "source_results": "C:\\Users\\pe240\\Desktop\\Uni\\Magistrale\\ML\\Homework\\src\\results\\train_results.json",
+    "datasets": [
+      "linear",
+      "xor",
+      "circles"
+    ],
+    "grid_resolution": 300,
+    "axis_margin": 0.05,
+    "network_seed": 0,
+    "network_seed_note": "The network panel uses seed 0 of the selected (h, lambda) configuration. The seed is fixed in advance and is not chosen after inspecting the test split.",
+    "points": "Only training observations (raw coordinates) are plotted; validation and test points are not shown.",
+    "prediction_rule": "Class 1 if probability >= 1/2 (logit >= 0) for the handwritten models, and SVC.predict for the linear SVM.",
+    "boundary_definition": "Zero contour of the model score: the logistic/mapped logistic decision function, the network output logit, and the SVM signed distance. A model that predicts a single class over the whole grid has no boundary in view and is labelled as constant.",
+    "colour_convention": "class 0 = blue (#18559b), class 1 = red (#af2d2d); the filled regions use matching light tints in every panel.",
+    "frozen_selection": "Hyperparameters are read from train_results.json and were selected on the validation split only. The test split is not used here."
+  },
+  "datasets": {
+    "linear": {
+      "dataset": "linear",
+      "axis_limits": {
+        "x1": [
+          -1.0998042571892053,
+          1.0987673148480297
+        ],
+        "x2": [
+          -1.0998089860845177,
+          1.0995690865020866
+        ]
+      },
+      "grid_resolution": 300,
+      "train_points": {
+        "total": 6000,
+        "class_counts": {
+          "0": 3575,
+          "1": 2425
+        }
+      },
+      "models": [
+        {
+          "model": "logistic",
+          "label": "logistic regression",
+          "hyperparameters": {
+            "l2": 0.01
+          },
+          "seed": null,
+          "feature_map": null,
+          "train_error": 0.0,
+          "train_accuracy": 1.0,
+          "grid": {
+            "score_min": -7.845052251678042,
+            "score_max": 6.401775187927991,
+            "score_zero_crossed": true,
+            "predicted_class_fraction": {
+              "0": 0.5775666666666667,
+              "1": 0.4224333333333333
+            },
+            "boundary_present": true,
+            "constant_prediction": null
+          }
+        },
+        {
+          "model": "svm",
+          "label": "linear SVM",
+          "hyperparameters": {
+            "C": 0.1
+          },
+          "seed": null,
+          "feature_map": null,
+          "train_error": 0.0,
+          "train_accuracy": 1.0,
+          "grid": {
+            "score_min": -8.887287748607754,
+            "score_max": 7.460282342137269,
+            "score_zero_crossed": true,
+            "predicted_class_fraction": {
+              "0": 0.5692777777777778,
+              "1": 0.43072222222222223
+            },
+            "boundary_present": true,
+            "constant_prediction": null
+          }
+        },
+        {
+          "model": "network",
+          "label": "ReLU network",
+          "hyperparameters": {
+            "hidden": 2,
+            "l2": 0.001
+          },
+          "seed": 0,
+          "feature_map": null,
+          "train_error": 0.0,
+          "train_accuracy": 1.0,
+          "grid": {
+            "score_min": -10.592591295020549,
+            "score_max": 12.560456414540079,
+            "score_zero_crossed": true,
+            "predicted_class_fraction": {
+              "0": 0.5671222222222222,
+              "1": 0.43287777777777775
+            },
+            "boundary_present": true,
+            "constant_prediction": null
+          }
+        }
+      ]
+    },
+    "xor": {
+      "dataset": "xor",
+      "axis_limits": {
+        "x1": [
+          -1.7984609525493367,
+          1.8303145194156847
+        ],
+        "x2": [
+          -2.015376207227183,
+          1.8556470231729605
+        ]
+      },
+      "grid_resolution": 300,
+      "train_points": {
+        "total": 6000,
+        "class_counts": {
+          "0": 3007,
+          "1": 2993
+        }
+      },
+      "models": [
+        {
+          "model": "logistic",
+          "label": "logistic regression",
+          "hyperparameters": {
+            "l2": 0.01
+          },
+          "seed": null,
+          "feature_map": null,
+          "train_error": 0.483,
+          "train_accuracy": 0.517,
+          "grid": {
+            "score_min": -0.12054612596100385,
+            "score_max": 0.11899577716180239,
+            "score_zero_crossed": true,
+            "predicted_class_fraction": {
+              "0": 0.5042333333333333,
+              "1": 0.4957666666666667
+            },
+            "boundary_present": true,
+            "constant_prediction": null
+          }
+        },
+        {
+          "model": "svm",
+          "label": "linear SVM",
+          "hyperparameters": {
+            "C": 0.1
+          },
+          "seed": null,
+          "feature_map": null,
+          "train_error": 0.4855,
+          "train_accuracy": 0.5145,
+          "grid": {
+            "score_min": -1.7556062981997216,
+            "score_max": 1.6603612684348066,
+            "score_zero_crossed": true,
+            "predicted_class_fraction": {
+              "0": 0.5164777777777778,
+              "1": 0.48352222222222224
+            },
+            "boundary_present": true,
+            "constant_prediction": null
+          }
+        },
+        {
+          "model": "network",
+          "label": "ReLU network",
+          "hyperparameters": {
+            "hidden": 16,
+            "l2": 0.001
+          },
+          "seed": 0,
+          "feature_map": null,
+          "train_error": 0.10866666666666666,
+          "train_accuracy": 0.8913333333333333,
+          "grid": {
+            "score_min": -5.922521335426238,
+            "score_max": 4.7914749412298,
+            "score_zero_crossed": true,
+            "predicted_class_fraction": {
+              "0": 0.5150555555555556,
+              "1": 0.48494444444444446
+            },
+            "boundary_present": true,
+            "constant_prediction": null
+          }
+        },
+        {
+          "model": "mapped_logistic",
+          "label": "mapped logistic regression",
+          "hyperparameters": {
+            "l2": 0.01
+          },
+          "seed": null,
+          "feature_map": "phi_xor(x) = (x1, x2, x1*x2)",
+          "train_error": 0.10883333333333334,
+          "train_accuracy": 0.8911666666666667,
+          "grid": {
+            "score_min": -9.095317599470023,
+            "score_max": 9.565758168302894,
+            "score_zero_crossed": true,
+            "predicted_class_fraction": {
+              "0": 0.5021,
+              "1": 0.4979
+            },
+            "boundary_present": true,
+            "constant_prediction": null
+          }
+        }
+      ]
+    },
+    "circles": {
+      "dataset": "circles",
+      "axis_limits": {
+        "x1": [
+          -1.9382171197174318,
+          2.025419478874075
+        ],
+        "x2": [
+          -1.8977023423241195,
+          1.9200881548226216
+        ]
+      },
+      "grid_resolution": 300,
+      "train_points": {
+        "total": 6000,
+        "class_counts": {
+          "0": 2948,
+          "1": 3052
+        }
+      },
+      "models": [
+        {
+          "model": "logistic",
+          "label": "logistic regression",
+          "hyperparameters": {
+            "l2": 0.01
+          },
+          "seed": null,
+          "feature_map": null,
+          "train_error": 0.49133333333333334,
+          "train_accuracy": 0.5086666666666666,
+          "grid": {
+            "score_min": 0.0021791631754743135,
+            "score_max": 0.0672270391289811,
+            "score_zero_crossed": false,
+            "predicted_class_fraction": {
+              "0": 0.0,
+              "1": 1.0
+            },
+            "boundary_present": false,
+            "constant_prediction": 1
+          }
+        },
+        {
+          "model": "svm",
+          "label": "linear SVM",
+          "hyperparameters": {
+            "C": 0.1
+          },
+          "seed": null,
+          "feature_map": null,
+          "train_error": 0.49133333333333334,
+          "train_accuracy": 0.5086666666666666,
+          "grid": {
+            "score_min": 0.9995735616554533,
+            "score_max": 1.0004386775246301,
+            "score_zero_crossed": false,
+            "predicted_class_fraction": {
+              "0": 0.0,
+              "1": 1.0
+            },
+            "boundary_present": false,
+            "constant_prediction": 1
+          }
+        },
+        {
+          "model": "network",
+          "label": "ReLU network",
+          "hyperparameters": {
+            "hidden": 16,
+            "l2": 0.001
+          },
+          "seed": 0,
+          "feature_map": null,
+          "train_error": 0.051333333333333335,
+          "train_accuracy": 0.9486666666666667,
+          "grid": {
+            "score_min": -3.36466363310772,
+            "score_max": 9.425305180361363,
+            "score_zero_crossed": true,
+            "predicted_class_fraction": {
+              "0": 0.1807888888888889,
+              "1": 0.8192111111111111
+            },
+            "boundary_present": true,
+            "constant_prediction": null
+          }
+        },
+        {
+          "model": "mapped_logistic",
+          "label": "mapped logistic regression",
+          "hyperparameters": {
+            "l2": 0.001
+          },
+          "seed": null,
+          "feature_map": "phi_circles(x) = (x1, x2, x1^2 + x2^2)",
+          "train_error": 0.051833333333333335,
+          "train_accuracy": 0.9481666666666667,
+          "grid": {
+            "score_min": -3.3926540447846585,
+            "score_max": 22.085713915532374,
+            "score_zero_crossed": true,
+            "predicted_class_fraction": {
+              "0": 0.21288888888888888,
+              "1": 0.7871111111111111
+            },
+            "boundary_present": true,
+            "constant_prediction": null
+          }
+        }
+      ]
+    }
+  }
+}
