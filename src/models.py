@@ -32,7 +32,6 @@ __all__ = [
     "sigmoid",
     "binary_cross_entropy_from_logits",
     "classification_error",
-    "numeric_gradient",
     "TrainingHistory",
     "LogisticRegression",
     "ReLUNetwork",
@@ -105,28 +104,6 @@ def binary_cross_entropy(probability, y) -> float:
 def classification_error(probability, y, threshold: float = 0.5) -> float:
     """Fraction of examples whose thresholded probability differs from ``y``."""
     return float(np.mean((np.asarray(probability) >= threshold) != np.asarray(y)))
-
-
-'''
-def numeric_gradient(function, parameter, eps: float = 1e-6) -> np.ndarray:
-    """Central-difference gradient of ``function()`` with respect to ``parameter``.
-
-    ``function`` takes no arguments and returns a scalar; ``parameter`` is
-    perturbed in place and restored. Use it for the Section 4 gradient check.
-    """
-    gradient = np.zeros_like(parameter, dtype=np.float64)
-    iterator = np.nditer(parameter, flags=["multi_index"])
-    for _ in iterator:
-        index = iterator.multi_index
-        original = parameter[index]
-        parameter[index] = original + eps
-        plus = function()
-        parameter[index] = original - eps
-        minus = function()
-        parameter[index] = original
-        gradient[index] = (plus - minus) / (2.0 * eps)
-    return gradient
-'''
 
 
 class TrainingHistory:

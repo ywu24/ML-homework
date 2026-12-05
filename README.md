@@ -1,46 +1,137 @@
 # Machine Learning Homework
 
-## Reproduce the results
+Implementation, experiments, and report for *From Linear Classifiers to Learned
+Representations* (Machine Learning, MSc in Engineering in Computer Science and
+Artificial Intelligence, Sapienza University of Rome).
 
-From the repository root, with `data/` present:
+The central question is when a classifier fails because it was not trained well
+and when it fails because its model class cannot express a suitable decision
+boundary. The project implements logistic regression and a one-hidden-layer
+ReLU network in NumPy, compares them with a linear soft-margin SVM, and adds
+prescribed nonlinear features by hand. Every model choice is made on the
+validation split; the test split is used only after the choices are frozen.
+
+## Quick start
+
+From the repository root, with `data/` present, the whole pipeline is one
+command:
 
 ```bash
-python src/checks.py            # Section 4 implementation checks (writes results/checks.json)
-python src/train.py             # Section 5.1/5.2 grid + validation selection
-python src/experiment_c.py      # Section 5.3 test evaluation, curves, timing
-python src/decision_regions.py  # Section 6.2 decision regions and boundaries
+python src/checks.py && python src/train.py && python src/experiment_c.py && python src/decision_regions.py
 ```
 
-`train.py` writes `src/results/train_results.json`; `experiment_c.py` reads the
-frozen selections from it and writes `src/results/experiment_c.json`,
-`src/results/experiment_c_table.csv`, and the training-curve figures.
-`decision_regions.py` also reads the frozen selections and writes the
-decision-region figures plus the numerical grids behind them.
+If your shell does not support `&&`, run the four stages separately:
+
+```bash
+python src/checks.py            # implementation checks; writes results/checks.json
+python src/train.py             # candidate grid + validation-only selection
+python src/experiment_c.py      # test evaluation, training curves, timing
+python src/decision_regions.py  # decision regions and boundaries
+```
+
+- `checks.py` asserts the data shapes, labels, standardization, vectorized
+  predictions, and gradient shapes before any experiment.
+- `train.py` writes `src/results/train_results.json` with every candidate's
+  validation metrics and per-update history.
+- `experiment_c.py` reads the frozen selections and writes
+  `src/results/experiment_c.json`, `src/results/experiment_c_table.csv`, and the
+  training-curve figures.
+- `decision_regions.py` reads the same frozen selections and writes the
+  decision-region figures plus the numerical grids behind them.
+
+Apart from generation timestamps and wall-clock timings, repeated runs reproduce
+the same numerical results.
+
+## Requirements
+
+The recorded results use:
+
+| Package         | Version |
+| --------------- | ------- |
+| Python          | 3.14.3  |
+| `numpy`         | 2.4.4   |
+| `scikit-learn`  | 1.8.0   |
+| `matplotlib`    | 3.11.2  |
+
+`scikit-learn` is used only for the linear SVM baseline and `matplotlib` only
+for figures; everything else relies on NumPy and the standard library. Install
+the third-party packages with:
+
+```bash
+python -m pip install numpy==2.4.4 scikit-learn==1.8.0 matplotlib==3.11.2
+```
+
+The LaTeX report additionally needs a TeX distribution with `latexmk` and
+`biber`.
+
+## Repository layout
+
+```text
+.
+├── data/                  supplied archives, manifest, and data notes
+├── src/                   implementation and experiment scripts
+│   ├── checks.py          Section 4 implementation checks
+│   ├── standardize.py     training-only standardization
+│   ├── models.py          logistic regression, ReLU network, SVM wrapper
+│   ├── features.py        prescribed XOR/circles feature maps
+│   ├── train.py           candidate grids and validation-only selection
+│   ├── experiment_c.py    test evaluation, curves, timing, results table
+│   ├── decision_regions.py decision-region figures and grids
+│   ├── processed_data/    standardized cache (generated)
+│   └── results/           machine-readable results and figures (generated)
+├── report/                LaTeX source, bibliography, compiled PDF
+├── load_data.py           archive validation helper
+├── generate_data.py       dataset regeneration helper
+├── assets/                dataset preview
+├── Homework - Final.pdf   original assignment PDF
+└── README.md
+```
+
+## Data
+
+`data/` contains `linear.npz`, `xor.npz`, and `circles.npz`. Each archive has
+6,000 training, 2,000 validation, and 1,000 test examples, with `X_*` of shape
+`(n, 2)` and dtype `float64`, and `y_*` of shape `(n,)` and dtype `int64` with
+labels in `{0, 1}`. The `xor` and `circles` datasets contain deliberate label
+noise (10% and 5% respectively), so a nonzero error floor is expected.
+
+- `data/manifest.json` records the array shapes, dtypes, SHA-256 hashes, the
+  generation seeds (`1101`, `1102`, `1103`), and the generator versions. The
+  generator versions differ from the experiment environment in
+  [Requirements](#requirements); the former describe how the fixed archives were
+  created, the latter how the reported results were produced.
+- `data/DATASET.md` describes the array format and preprocessing contract.
+- `assets/dataset-preview.pdf` shows the raw training splits.
+
+Validate the supplied archives with `python load_data.py`. To regenerate a
+separate copy without touching `data/`:
+
+```bash
+python generate_data.py --output-dir regenerated
+```
 
 ## Reproducibility details
 
-- **Reproduction command:** the four commands above, run from the repository
-  root with `data/` present.
-- **Package versions:** Python 3.14.3, `numpy` 2.4.4, `scikit-learn` 1.8.0,
-  `matplotlib` 3.11.2.
+- **Reproduction command:** the single command in [Quick start](#quick-start),
+  or the four stages individually, run from the repository root.
 - **Machine:** AMD Ryzen 5 4600H, 6 physical / 12 logical cores, Windows 11
   Home 10.0.26200.
-- **Run time:** `python src/experiment_c.py` takes about 64 s on the machine
-  above with the default three timing repeats and figure generation
-  (`--timing-repeats 1` shortens the run). Selected-model wall-clock training
-  times, with diagnostics excluded, are reported in
-  `src/results/experiment_c_table.csv`; the library SVM is not timed.
-- **Data files:** `data/linear.npz`, `data/xor.npz`, `data/circles.npz`. The
-  standardized cache in `src/processed_data/` is rebuilt automatically if it
-  is missing.
+- **Run time:** the full pipeline takes about 3 minutes end to end on the
+  machine above (189 s in the recorded run, including all figures). Of this,
+  `python src/experiment_c.py` takes about 64 s with the default three timing
+  repeats and figure generation (`--timing-repeats 1` shortens the run).
+  Selected-model wall-clock training times, with diagnostics excluded, are
+  reported in `src/results/experiment_c_table.csv`; the library SVM is not
+  timed.
 - **Seeds:** every network `(h, λ)` configuration is trained with
   `np.random.default_rng(seed)` for seeds `0, 1, 2`, keeping the sample order
   fixed. Logistic regression starts from zero parameters and the linear SVM is
-  deterministic, so neither requires an additional random seed.
+  deterministic, so neither requires an additional random seed. Data generation
+  uses separate fixed seeds recorded in `data/manifest.json`.
 - **Output locations:**
-  - `src/results/checks.json` — measured evidence behind the Section 4
-    implementation-check table (shapes, class counts, standardization and
-    prediction residuals, gradient shapes and magnitudes);
+  - `src/results/checks.json` — measured evidence behind the implementation
+    checks (shapes, class counts, standardization and prediction residuals,
+    gradient shapes and magnitudes);
   - `src/results/train_results.json` — validation metrics and training history
     for every candidate;
   - `src/results/experiment_c.json` — selected-model test metrics, timings, and
@@ -53,11 +144,17 @@ decision-region figures plus the numerical grids behind them.
   - `src/results/figures/` — decision-region and training-curve figures in both
     `.png` and `.pdf` format.
 
-## Report — `report/`
+The pipeline can be rerun end-to-end without manual edits or interactive model
+selection: `train.py` freezes the choices in `train_results.json`, and both
+downstream scripts read them from there.
 
-The LaTeX source for the 4–6 page report is in `report/`. It reuses the
-figures in `src/results/figures/` and the compact table derived from
-`src/results/experiment_c_table.csv`. Compile it with:
+## Report
+
+The LaTeX source for the 4–6 page report is in `report/`; the compiled PDF is
+`report/main.pdf`. The body is 6 pages, with references and an optional appendix
+after it. The report reuses the figures in `src/results/figures/` and the
+compact table derived from `src/results/experiment_c_table.csv`. Compile it
+with:
 
 ```bash
 cd report
@@ -101,7 +198,7 @@ standardizer, splits = standardize_splits(data)
 U_train, U_val, U_test = splits["train"], splits["val"], splits["test"]
 ```
 
-## Section 4 checks — `src/checks.py`
+## Implementation checks — `src/checks.py`
 
 Sanity checks for the three supplied datasets (`linear`, `xor`, `circles`).
 
@@ -123,18 +220,19 @@ Sanity checks for the three supplied datasets (`linear`, `xor`, `circles`).
   their definitions, and the mapped training features are verified to have mean
   ≈ 0 and standard deviation ≈ 1 after fitting a fresh standardizer.
 
-Run it as a script (needs numpy):
+Run it as a script:
 
 ```bash
 python src/checks.py
+python src/checks.py --output path/to/checks.json
 ```
 
 Besides printing a one-line summary per dataset, the script writes every
-measured value to `src/results/checks.json` (override with `--output PATH`), so
-the implementation-check table in the report has a machine-readable source.
-The record includes the per-split shapes and class counts, the maximum
-standardization and transform residuals, the maximum vectorized-versus-loop
-prediction differences, and the gradient shapes and magnitudes.
+measured value to `src/results/checks.json`, so the implementation-check table
+in the report has a machine-readable source. The record includes the per-split
+shapes and class counts, the maximum standardization and transform residuals,
+the maximum vectorized-versus-loop prediction differences, and the gradient
+shapes and magnitudes.
 
 ## Models — `src/models.py`
 
@@ -154,17 +252,15 @@ The three classifiers compared in Section 5, all on standardized features `U`
   `NETWORK_SEEDS` and `SVM_C_CHOICES`.
 - `LinearSVM` wraps `sklearn.svm.SVC(kernel="linear")`; it exposes scores only,
   so it has no `predict_proba`/`loss`.
-- `sigmoid`, `binary_cross_entropy_from_logits`, `classification_error` and
-  `numeric_gradient` are module-level helpers (the last for the Section 4
-  gradient check). Cross-entropy is evaluated in logit space
+- `sigmoid`, `binary_cross_entropy_from_logits` and `classification_error` are
+  module-level helpers. Cross-entropy is evaluated in logit space
   (`log(1 + exp(z))` via `np.logaddexp`), so saturated predictions stay finite
   and exact instead of collapsing to `nan` or being clipped at 1e-12.
 
-Both handwritten models are fully implemented in `src/models.py`.
+Both handwritten models are fully implemented in `src/models.py`. Run from
+`src/` or add `src/` to `PYTHONPATH` when importing the modules directly.
 
-Run from `src/` or add `src/` to `PYTHONPATH`.
-
-## Experiment B feature maps — `src/features.py`
+## Feature maps — `src/features.py`
 
 Prescribed nonlinear maps applied to the **raw** coordinates of the XOR and
 circles datasets:
@@ -201,7 +297,7 @@ Selection uses only the validation split:
   retained;
 - mapped-feature logistic: identical to the original-input logistic rule.
 
-Every candidate’s final validation metrics and per-update history are saved to
+Every candidate's final validation metrics and per-update history are saved to
 `src/results/train_results.json` so the selection can be verified. For XOR and
 circles the JSON also contains a `mapped_logistic` block with the feature-map
 description, the mapped-feature standardizer (`mean`/`scale`), every candidate,
@@ -262,22 +358,7 @@ python src/experiment_c.py --no-figures
 
 Requires `numpy`, `scikit-learn` (SVM baseline) and `matplotlib` (figures).
 
-### Does a decreasing objective imply decreasing classification error?
-
-No, not at every step. The optimized objective is a smooth surrogate that
-includes the weight penalty, while classification error is a step function of
-the thresholded predictions. On circles the selected network's regularized
-objective decreases essentially monotonically, yet the training error still
-rises on a few recorded updates (and validation error rises on a couple of
-steps for seed 1). Conversely, the selected logistic model's objective is
-almost flat near `log 2` while its training and validation error stay near
-0.49, because an affine boundary cannot represent the concentric classes. The
-unregularized validation cross-entropy can also move independently of the
-objective because it excludes the penalty and is evaluated on held-out data.
-So a lower objective is evidence about the optimization problem, not a
-guarantee about the 0/1 error at each iterate.
-
-## Decision regions and boundaries — `src/decision_regions.py`
+## Decision regions — `src/decision_regions.py`
 
 Implements the Section 6.2 evidence. For each dataset it draws, on one common
 `300 × 300` prediction grid in the **raw** `(x1, x2)` input plane:
@@ -315,4 +396,11 @@ python src/decision_regions.py xor --resolution 400
 python src/decision_regions.py --no-figures
 ```
 
+## Deliverables
 
+- `src/` — Python implementation and experiment pipeline (NumPy; SVM via
+  scikit-learn).
+- `src/results/` — machine-readable numerical results and all report figures.
+- `report/main.pdf` — the 4–6 page report (body), followed by references and
+  an optional appendix.
+- `README.md` — this file.
