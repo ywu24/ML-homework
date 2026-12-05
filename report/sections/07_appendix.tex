@@ -7,13 +7,16 @@
 Every candidate's final validation metrics and per-update history are stored in
 \path{src/results/train_results.json}; the compact table in the main text is
 derived from \path{src/results/experiment_c_table.csv}.
-Table~\ref{tab:net-validation} summarizes the network configurations, the only
-candidates whose validation error varies across a grid in a way that affects
-the discussion. Logistic regression and the linear SVM tie across their
-respective grids on the nonlinear tasks (all logistic $\lambda$ values give
-$0.477$ on \texttt{xor} and $0.496$ on \texttt{circles}; all SVM $C$ values
-give $0.4815$ and $0.496$), and all configurations have zero validation error
-on \texttt{linear}.
+Table~\ref{tab:net-validation} summarizes the network configurations, whose
+validation error varies most across the grid. Logistic regression and the
+linear SVM tie across their respective grids on the nonlinear tasks (all
+logistic $\lambda$ values give $0.477$ on \texttt{xor} and $0.496$ on
+\texttt{circles}; all SVM $C$ values give $0.4815$ and $0.4960$), and all
+configurations have zero validation error on \texttt{linear}. The mapped-feature
+logistic regressions select $\lambda=0.01$ on \texttt{xor} (validation errors
+$0.107$, $0.107$, and $0.1065$ for $\lambda=0$, $10^{-3}$, and $10^{-2}$) and
+$\lambda=10^{-3}$ on \texttt{circles} ($0.051$, $0.051$, and $0.0515$; the first
+two tie and the rule prefers the larger $\lambda$).
 
 \begin{table}[H]
 	\centering

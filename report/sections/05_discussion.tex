@@ -14,25 +14,25 @@ limitation of affine boundaries. Logistic regression and the linear SVM have
 training, validation, and test errors all near chance
 (Table~\ref{tab:results}), so they are not fitting the training data and then
 failing to generalize. Their panels in Figures~\ref{fig:regions-xor}
-and~\ref{fig:regions-circles} show a single line that cannot separate the
+and~\ref{fig:regions-circles} show either a single line that cannot separate the
 classes or a constant classifier with no boundary in view. Two affine families
 with different losses and optimizers fail in the same way, which points to
 their common restriction. Not every failure is representational, however: the
 $h=2$ network on \texttt{xor} has a seed standard deviation of $0.110$ and one
 seed fares much better than the others, and the $\lambda$ and $C$ choices are
-often tied at the final validation error. Seed sensitivity, inactive units, and
-tied regularization values are optimization or finite-sample effects; they do
+often tied at the final validation error. Seed sensitivity and tied
+regularization values are optimization or finite-sample effects; they do
 not explain the large gap between the affine and nonlinear models on
 \texttt{xor} and \texttt{circles}.
 
 \subsection{What hidden width and seed variability show}
 \label{sec:q2}
 
-Adding hidden units improves both training and test error on the nonlinear
-tasks. On \texttt{xor}, mean validation error falls from $0.245$ at $h=2$ to
-$0.108$ at $h=16$; on \texttt{circles} it falls from $0.242$ to $0.051$. On
-\texttt{linear} there is no room for improvement because every configuration
-already has zero error. The seed variability tells us that the $h=2$
+Adding hidden units improves both training and validation error on the
+nonlinear tasks. On \texttt{xor}, mean validation error falls from $0.245$ at
+$h=2$ to $0.108$ at $h=16$; on \texttt{circles} it falls from $0.242$ to
+$0.051$. On \texttt{linear} there is no room for improvement because every
+configuration already has zero error. The seed variability tells us that the $h=2$
 optimization is sensitive to initialization: on \texttt{xor} the three
 validation errors are approximately $0.31$, $0.12$, and $0.31$, whereas the
 $h=16$ seeds agree to within $0.002$. It does \emph{not} establish that
@@ -64,18 +64,21 @@ hidden layer on these tasks, not that it is generally superior.
 \subsection{Label noise, finite samples, and zero training error}
 \label{sec:q4}
 
-The datasets contain deliberate label noise, so even the correct conditional
-probability cannot make the cross-entropy zero and no classifier can drive test
-error to zero. The selected network and mapped model plateau at about $0.045$
-test error on \texttt{circles} and $0.108$ on \texttt{xor}, consistent with a
-nonzero noise floor rather than a remaining representational gap. A flexible
-model could still achieve zero training error by memorizing noisy labels, but
-that would not make it preferable. Finite samples also limit comparisons: for
-a proportion estimated from $m$ examples the standard error is
+The \texttt{xor} and \texttt{circles} datasets contain deliberate label noise
+($10\%$ and $5\%$ of labels flipped, respectively), so even the correct
+conditional probability cannot make the cross-entropy zero and no classifier can
+drive test error to zero on these tasks. The selected network and mapped model
+plateau at about $0.045$ test error on \texttt{circles} and $0.108$ on
+\texttt{xor}, consistent with a nonzero noise floor rather than a remaining
+representational gap. A flexible model could still achieve zero training error
+by memorizing noisy labels, but that would not make it preferable. Finite
+samples also limit comparisons: for a proportion estimated from $m$ examples,
+the standard error is
 $\sqrt{p(1-p)/m}$, about $0.011$ on the 2{,}000-example validation split and
 $0.016$ on the 1{,}000-example test split at $p\approx0.5$ (and about $0.007$
-on test near $p\approx0.05$). Many validation differences that decide the
-tie-breakers are therefore within sampling noise. Zero training error alone
+on test near $p\approx0.05$). Many validation differences between candidates are
+therefore within sampling noise, so the prescribed tie-breakers, rather than the
+data, decide among near-equal candidates. Zero training error alone
 would not establish that a model is preferable: it can be produced by
 memorization, and on separable data it can coexist with parameters that never
 converge to a finite minimizer.
@@ -100,6 +103,6 @@ nonsmooth at the ReLU kinks, hidden-unit permutation symmetry makes even a
 global minimum non-unique as a parameter vector, and gradient descent can stop
 at a local minimum or saddle point. Different seeds can find different
 functions, and an inactive ReLU can remove a unit from the effective model; the
-$h=2$ seed spread is a concrete instance. Convex conclusions help explain the
-logistic baseline but cannot certify that the network found the best
-representable boundary.
+$h=2$ seed spread is consistent with these effects. Convex conclusions help
+explain the logistic baseline but cannot certify that the network found the
+best representable boundary.

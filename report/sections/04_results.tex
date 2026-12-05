@@ -25,11 +25,12 @@ network and the mapped model reach $0.045$.
 
 Within the fixed grids the $\lambda$ and $C$ choices are often tied at the
 final validation error, so the prescribed tie-breakers, not the data, select
-them. Width is different: on \texttt{xor}, $h=2$ has mean validation error
-$0.245$ with seed standard deviation $0.110$, whereas $h=16$ has $0.108$ with
-standard deviation $0.001$; on \texttt{circles} the means are $0.242$ and
-$0.051$. Width therefore affects both the mean and the stability, while
-$\lambda$ within $\{0,10^{-3}\}$ does not separate the configurations.
+them. Width behaves differently: on \texttt{xor}, $h=2$ has mean validation
+error $0.245$ with seed standard deviation $0.110$, whereas $h=16$ has $0.108$
+with standard deviation $0.001$; on \texttt{circles} the means are $0.242$ and
+$0.051$. Width therefore affects both the mean and the seed stability, most
+clearly on \texttt{xor}, while $\lambda$ within $\{0,10^{-3}\}$ does not
+separate the configurations.
 
 \subsection{Decision regions and boundaries}
 \label{sec:regions}
@@ -38,8 +39,8 @@ Figures~\ref{fig:regions-linear}--\ref{fig:regions-circles} show the frozen
 selected models on a $300\times300$ grid in the original plane, with training
 observations only, common axis limits per dataset, class~0 blue and class~1
 red. The network panel always uses seed~0 of the selected $(h,\lambda)$
-configuration, fixed in advance. A constant classifier is labelled as such
-rather than drawing a spurious contour.
+configuration, fixed in advance. A constant classifier is labelled as such, and
+no spurious contour is drawn.
 
 \begin{figure}[t]
 	\centering
@@ -126,8 +127,9 @@ error at every step: the objective is a smooth surrogate that includes the
 weight penalty, while error is a thresholded step function.
 
 Wall-clock time was approximately $0.09$--$0.20$~s for logistic regression,
-$0.39$~s for the selected $h=2$ network, and $0.93$--$1.26$~s for the selected
-$h=16$ network, excluding diagnostics. The two handwritten models use the same
-number of full passes but different numbers of parameters, so network cost
+$0.39$~s for the selected $h=2$ network on \texttt{linear}, and
+$0.93$--$1.26$~s for the selected $h=16$ networks on \texttt{xor} and
+\texttt{circles}, excluding diagnostics. The two handwritten models use the
+same number of full passes but different numbers of parameters, so network cost
 grows with $h$; the library SVM's time is not reported for the reason given in
 Section~\ref{sec:protocol}.

@@ -134,5 +134,5 @@ models and \texttt{SVC.predict} for the SVM. The probabilistic models also
 report unregularized mean BCE on each split, evaluated in logit space. Wall-clock
 time is measured with \texttt{time.perf\_counter()} around initialization and
 the 1{,}000 updates, excluding diagnostics, and is reported as the median of
-three re-trains. The library SVM is not timed because its solver is not a
-direct comparison between the handwritten gradient-descent implementations.
+three re-trains. The library SVM is not timed because its runtime is not
+directly comparable with the handwritten gradient-descent implementations.
