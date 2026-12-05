@@ -1,0 +1,43 @@
+% ----------------------------------------------------------------------
+% Section 1 -- Introduction
+% Purpose: frame the central question, state the pre-training prediction,
+% and give the reader a map of the evidence.
+% ----------------------------------------------------------------------
+\section{Introduction}
+\label{sec:introduction}
+
+The central question of this homework is
+\begin{quote}
+	\emph{When does a classifier fail because it has not been trained well, and
+		when does it fail because its model class cannot express a suitable decision
+		boundary?}
+\end{quote}
+The distinction matters because the remedies differ: a representational
+failure needs a richer feature space or hypothesis class, whereas an
+optimization failure needs a better optimizer, initialization, or training
+budget. A low training error does not settle the question either, since a
+flexible model can fit noise and a convex model can reach its global optimum
+while still being unable to represent the target rule.
+
+We study three two-dimensional binary tasks (\texttt{linear}, \texttt{xor},
+\texttt{circles}) with logistic regression, a one-hidden-layer ReLU network,
+and a linear soft-margin SVM. The first and third have affine boundaries; the
+network can represent nonlinear boundaries through its hidden units. On
+\texttt{xor} and \texttt{circles} we also fit logistic regression after two
+prescribed nonlinear feature maps, which gives an affine model a nonlinear
+boundary in the original input plane.
+
+Before training, we predict that an affine rule can represent \texttt{linear}
+well but cannot represent the quadrant structure of \texttt{xor} or the
+concentric structure of \texttt{circles}. This is a claim about the model
+class, not the optimizer: if logistic regression and the linear SVM both fail
+while a network trained on the same data succeeds, the failure is consistent
+with a representational limitation; if results change substantially with
+initialization or regularization, optimization or finite-sample effects are
+also at play.
+
+Section~\ref{sec:setup} describes the data, models, grids, selection rules, and
+training protocol; Section~\ref{sec:checks} reports the implementation checks;
+Section~\ref{sec:results} presents Experiments A--C; and
+Section~\ref{sec:discussion} answers the five questions from Section~6 of the
+assignment.

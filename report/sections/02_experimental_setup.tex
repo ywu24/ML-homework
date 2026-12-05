@@ -1,0 +1,134 @@
+% ----------------------------------------------------------------------
+% Section 2 -- Experimental setup
+% Covers HOMEWORK.md Sections 2, 3, and 5: data, preprocessing, models,
+% grids, selection rules, and the fixed training budget.
+% ----------------------------------------------------------------------
+\section{Experimental setup}
+\label{sec:setup}
+
+\subsection{Data and preprocessing}
+\label{sec:data}
+
+The archives \texttt{data/linear.npz}, \texttt{data/xor.npz}, and
+\texttt{data/circles.npz} each contain 6{,}000 training, 2{,}000 validation,
+and 1{,}000 test examples with $X\in\mathbb{R}^{n\times 2}$ and
+$y\in\{0,1\}^{n}$. We standardize each coordinate using training-split
+statistics only,
+\begin{equation}
+	u_j = \frac{x_j-\mu_j}{s_j},
+	\qquad
+	s_j \leftarrow 1 \text{ if } s_j=0 ,
+	\label{eq:standardize}
+\end{equation}
+where $\mu_j$ and $s_j$ are the training mean and population standard
+deviation (\texttt{ddof=0}). The fitted values are kept with the model and
+reused unchanged for validation data, test data, and plotting grids, so there
+is no leakage. Biases are separate parameters and are never standardized. For
+Experiment~B the prescribed maps are applied to the raw coordinates, then a
+fresh standardizer is fitted on the mapped training features.
+
+\subsection{Models and objectives}
+\label{sec:models}
+
+\paragraph{Logistic regression.}
+With $p_\theta(u)=\sigma(w^\top u+b)$ and $\sigma(z)=1/(1+e^{-z})$, the
+objective is mean binary cross-entropy (natural log) plus an $L_2$ penalty on
+the weights \cite{bishop2006pattern}:
+\begin{equation}
+	J_{\mathrm{log}}(\theta)
+	= \frac{1}{n}\sum_{i=1}^{n}
+	\mathrm{BCE}\bigl(y_i,p_\theta(u_i)\bigr)
+	+ \lambda\,\|w\|_2^2 .
+	\label{eq:logistic-objective}
+\end{equation}
+The bias is unpenalized.
+
+\paragraph{ReLU network.}
+The network has one hidden layer of $h$ nodes and a sigmoid output
+\cite{goodfellow2016deep}:
+\begin{equation}
+	f_\theta(u)=W_2\,\mathrm{ReLU}(W_1u+b_1)+b_2,
+	\quad
+	\mathrm{ReLU}(z)=\max(0,z),
+	\quad
+	\mathrm{ReLU}'(0)=0 ,
+\end{equation}
+with $W_1\in\mathbb{R}^{h\times 2}$, $b_1\in\mathbb{R}^{h}$,
+$W_2\in\mathbb{R}^{1\times h}$, and $b_2\in\mathbb{R}$. The objective is mean
+BCE plus $\lambda$ times the sum of squared weights; biases are unpenalized.
+Following the variance-preserving ReLU initialization
+\cite{he2015delving}, entries of $W_1$ are drawn from
+$\mathcal{N}(0,2/d)$ and entries of $W_2$ from $\mathcal{N}(0,1/h)$ using
+standard deviations $\sqrt{2/d}$ and $\sqrt{1/h}$, with all biases set to zero.
+
+\paragraph{Linear SVM.}
+We use \path{sklearn.svm.SVC(kernel="linear")} with penalty parameter $C$
+\cite{cortes1995support,pedregosa2011scikit}. The SVM exposes scores and hard
+predictions, not calibrated probabilities, so its cross-entropy is blank.
+Logistic and hinge objectives have different scales; models are compared only
+through classification error.
+
+\subsection{Hyperparameter grids and selection}
+\label{sec:selection}
+
+Table~\ref{tab:grid} lists the prescribed candidates. Every network
+$(h,\lambda)$ pair is trained with seeds $0,1,2$ on a fixed sample order, and
+all choices are made separately per dataset.
+
+\begin{table}[H]
+	\centering
+	\small
+	\begin{tabular}{@{}llll@{}}
+		\toprule
+		Model & Choices to compare                        & Learning rate                            & Initialization \\
+		\midrule
+		Logistic
+		      & $\lambda\in\{0,10^{-3},10^{-2}\}$
+		      & $0.1$                                     & all parameters zero                                       \\
+		ReLU network
+		      & $h\in\{2,16\}$; $\lambda\in\{0,10^{-3}\}$
+		      & $0.05$                                    & seeds $0,1,2$ (Section~\ref{sec:models})                  \\
+		Linear SVM
+		      & $C\in\{0.1,1,10\}$
+		      & library solver                            & deterministic                                             \\
+		\bottomrule
+	\end{tabular}
+	\caption{Prescribed grids. The mapped-feature logistic regressions of
+		Experiment~B reuse the logistic choices and selection rule in the
+		three-dimensional mapped space.}
+	\label{tab:grid}
+\end{table}
+
+Selection uses validation data only. Logistic regression takes the smallest
+final validation error and breaks ties toward the larger $\lambda$; the SVM
+does the same but breaks ties toward the smaller $C$. The network minimizes
+the mean final validation error over the three seeds, breaking ties toward
+smaller $h$ and then larger $\lambda$, and all three runs of the chosen
+configuration are retained. Mapped-feature logistic regression follows the
+logistic rule. A configuration is eligible only if every required run
+finishes, and test results are never used for selection or refitting.
+
+\subsection{Training protocol and metrics}
+\label{sec:protocol}
+
+Training means exactly 1{,}000 full-gradient updates on the complete training
+set, with fixed sample order and evaluation of the last iterate; there is no
+early stopping or checkpoint selection. The loss is recorded at initialization
+and at least every ten updates. A run with a nonfinite loss or gradient is
+stopped, its last valid diagnostics are retained, and it is not eligible for
+selection.
+
+For any split $S$ with $m$ examples,
+\begin{equation}
+	E_S = \frac{1}{m}\sum_{i\in S}\mathbf{1}\{\hat y_i\neq y_i\},
+	\qquad
+	\mathrm{accuracy}=1-E_S ,
+	\label{eq:error}
+\end{equation}
+with $\hat y_i=\mathbf{1}\{\hat p_i\geq 1/2\}$ for the two probabilistic
+models and \texttt{SVC.predict} for the SVM. The probabilistic models also
+report unregularized mean BCE on each split, evaluated in logit space. Wall-clock
+time is measured with \texttt{time.perf\_counter()} around initialization and
+the 1{,}000 updates, excluding diagnostics, and is reported as the median of
+three re-trains. The library SVM is not timed because its solver is not a
+direct comparison between the handwritten gradient-descent implementations.

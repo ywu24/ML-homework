@@ -1,0 +1,57 @@
+% ----------------------------------------------------------------------
+% Compact Section 6 results table.
+%
+% Source of truth: src/results/experiment_c_table.csv
+% Regenerate that CSV with
+%     python src/experiment_c.py
+% and update the rows below after the final run.
+%
+% Values are ERRORS, not accuracies (lower is better).
+% Network rows: mean +/- sample standard deviation over seeds 0, 1, 2.
+% SVM rows: cross-entropy and training time are intentionally blank because
+% SVC exposes scores only and its solver is not timed.
+% ----------------------------------------------------------------------
+\begin{table}[H]
+	\centering
+	\footnotesize
+	\setlength{\tabcolsep}{4pt}
+	\resizebox{\linewidth}{!}{%
+		\begin{tabular}{@{}llcccccc@{}}
+			\toprule
+			Dataset & Model               & Selected hyperparameters
+			        & Train error         & Val.\ error              & Test error
+			        & Test CE             & Time (s)                                                                         \\
+			\midrule
+			\texttt{linear}
+			        & Logistic            & $\lambda=0.01$           & 0.0000              & 0.0000 & 0.0000 & 0.1030 & 0.19 \\
+			        & Network             & $h=2,\ \lambda=0.001$
+			        & 0.0000 $\pm$ 0.0000 & 0.0000 $\pm$ 0.0000      & 0.0000 $\pm$ 0.0000
+			        & 0.0219 $\pm$ 0.0083 & 0.39 $\pm$ 0.00                                                                  \\
+			        & Linear SVM          & $C=0.1$                  & 0.0000              & 0.0000 & 0.0000 & --     & --   \\
+			\midrule
+			\texttt{xor}
+			        & Logistic            & $\lambda=0.01$           & 0.4830              & 0.4770 & 0.4810 & 0.6929 & 0.20 \\
+			        & Network             & $h=16,\ \lambda=0.001$
+			        & 0.1088 $\pm$ 0.0002 & 0.1077 $\pm$ 0.0008      & 0.1083 $\pm$ 0.0006
+			        & 0.3574 $\pm$ 0.0024 & 1.26 $\pm$ 0.01                                                                  \\
+			        & Linear SVM          & $C=0.1$                  & 0.4855              & 0.4815 & 0.4810 & --     & --   \\
+			        & Mapped logistic     & $\lambda=0.01$
+			        & 0.1088              & 0.1065                   & 0.1090              & 0.3804 & 0.20                   \\
+			\midrule
+			\texttt{circles}
+			        & Logistic            & $\lambda=0.01$           & 0.4913              & 0.4960 & 0.4990 & 0.6931 & 0.09 \\
+			        & Network             & $h=16,\ \lambda=0.001$
+			        & 0.0513 $\pm$ 0.0001 & 0.0505 $\pm$ 0.0000      & 0.0450 $\pm$ 0.0000
+			        & 0.2433 $\pm$ 0.0006 & 0.93 $\pm$ 0.02                                                                  \\
+			        & Linear SVM          & $C=0.1$                  & 0.4913              & 0.4960 & 0.4990 & --     & --   \\
+			        & Mapped logistic     & $\lambda=0.001$
+			        & 0.0518              & 0.0510                   & 0.0450              & 0.2353 & 0.20                   \\
+			\bottomrule
+		\end{tabular}}
+	\caption{Compact results table (errors). Network entries are
+		mean $\pm$ sample standard deviation over the three fixed seeds. Test CE is
+		the unregularized mean binary cross-entropy; the SVM produces scores rather
+		than probabilities, so its CE is blank. Training time excludes diagnostics
+		and is a median of three re-trains; the library SVM is not timed.}
+	\label{tab:results}
+\end{table}

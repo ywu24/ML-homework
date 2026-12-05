@@ -17,6 +17,20 @@ frozen selections from it and writes `src/results/experiment_c.json`,
 `decision_regions.py` also reads the frozen selections and writes the
 decision-region figures plus the numerical grids behind them.
 
+## Report — `report/`
+
+The LaTeX source for the 4–6 page report is in `report/`. It reuses the
+figures in `src/results/figures/` and the compact table derived from
+`src/results/experiment_c_table.csv`. Compile it with:
+
+```bash
+cd report
+latexmk -pdf main.tex
+```
+
+See `report/README.md` for the file map, the mapping to the homework
+requirements, and a pre-submission checklist.
+
 ## Preprocessing — `src/standardize.py`
 
 Training-only coordinate standardization for the supplied datasets.

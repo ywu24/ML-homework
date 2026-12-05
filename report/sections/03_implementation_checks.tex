@@ -1,0 +1,53 @@
+% ----------------------------------------------------------------------
+% Section 3 -- Implementation checks (HOMEWORK.md Section 4)
+% Report the checks as stated results, not as screenshots of code.
+% ----------------------------------------------------------------------
+\section{Implementation checks}
+\label{sec:checks}
+
+Before interpreting any fitted model we verified the data pipeline, the
+vectorized prediction paths, the gradients, and the prescribed feature maps.
+The checks are implemented in \texttt{src/checks.py}; Table~\ref{tab:checks}
+summarizes the outcome for all three datasets.
+
+\begin{table}[H]
+	\centering
+	\small
+	\begin{tabular}{@{}p{0.52\linewidth}p{0.38\linewidth}@{}}
+		\toprule
+		Check & Result                                                          \\
+		\midrule
+		Split shapes match the manifest
+		      & Pass: $(6000,2)$, $(2000,2)$, $(1000,2)$ per dataset            \\
+		All input values finite
+		      & Pass                                                            \\
+		Labels belong to $\{0,1\}$
+		      & Pass; cached labels unchanged                                   \\
+		Standardized training mean and standard deviation
+		      & Pass: mean $\approx 0$, standard deviation $\approx 1$
+		(tolerance $10^{-12}$)                                                  \\
+		Vectorized versus per-example predictions
+		      & Pass for logistic regression and the network on deterministic
+		training examples                                                       \\
+		Weight and bias gradient shapes
+		      & Pass: $\nabla w\in\mathbb{R}^{d}$, $\nabla b\in\mathbb{R}$;
+		$\nabla W_1\in\mathbb{R}^{h\times d}$, $\nabla b_1\in\mathbb{R}^{h}$;
+		$\nabla W_2\in\mathbb{R}^{1\times h}$, $\nabla b_2\in\mathbb{R}$;
+		all finite                                                              \\
+		Prescribed feature maps (\texttt{xor}, \texttt{circles})
+		      & Pass: map definitions match; mapped training features have mean
+		$\approx 0$ and standard deviation $\approx 1$ after a fresh
+		standardizer                                                            \\
+		\bottomrule
+	\end{tabular}
+	\caption{Implementation checks from Section~4 of the assignment. Every check
+		passed on all three datasets before the experiments were run.}
+	\label{tab:checks}
+\end{table}
+
+The prediction check compares the vectorized \texttt{decision\_function},
+\texttt{forward}, and \texttt{predict\_proba} paths with a separate loop over
+individual examples. The gradient check compares every returned array with the
+shape of its parameter and confirms that it is finite. These are not merely
+software tests: they establish that the numerical objects used in the
+comparisons below are the intended ones.

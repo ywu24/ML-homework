@@ -1,0 +1,75 @@
+% ----------------------------------------------------------------------
+% Appendix -- optional technical material (does not count toward 4--6 pages)
+% ----------------------------------------------------------------------
+\section{Candidate validation results}
+\label{app:validation}
+
+Every candidate's final validation metrics and per-update history are stored in
+\path{src/results/train_results.json}; the compact table in the main text is
+derived from \path{src/results/experiment_c_table.csv}.
+Table~\ref{tab:net-validation} summarizes the network configurations, the only
+candidates whose validation error varies across a grid in a way that affects
+the discussion. Logistic regression and the linear SVM tie across their
+respective grids on the nonlinear tasks (all logistic $\lambda$ values give
+$0.477$ on \texttt{xor} and $0.496$ on \texttt{circles}; all SVM $C$ values
+give $0.4815$ and $0.496$), and all configurations have zero validation error
+on \texttt{linear}.
+
+\begin{table}[H]
+	\centering
+	\small
+	\begin{tabular}{@{}lcccc@{}}
+		\toprule
+		Dataset & $h$                     & $\lambda$ & Mean validation error
+		        & Seed standard deviation                                              \\
+		\midrule
+		\texttt{xor}
+		        & 2                       & $0$       & 0.2447                & 0.1101 \\
+		        & 2                       & $0.001$   & 0.2452                & 0.1106 \\
+		        & 16                      & $0$       & 0.1077                & 0.0008 \\
+		        & 16                      & $0.001$   & 0.1077                & 0.0008 \\
+		\midrule
+		\texttt{circles}
+		        & 2                       & $0$       & 0.2417                & 0.0064 \\
+		        & 2                       & $0.001$   & 0.2442                & 0.0077 \\
+		        & 16                      & $0$       & 0.0505                & 0.0000 \\
+		        & 16                      & $0.001$   & 0.0505                & 0.0000 \\
+		\bottomrule
+	\end{tabular}
+	\caption{Network validation results by configuration, averaged over seeds
+		$0,1,2$. The standard deviation is the sample standard deviation
+		(\texttt{ddof=1}) across seeds, not a confidence interval for new training
+		samples. On \texttt{linear} every configuration has zero validation error.}
+	\label{tab:net-validation}
+\end{table}
+
+\section{Reproducibility checklist}
+\label{app:reproducibility}
+
+\begin{itemize}
+	\item \textbf{Reproduction command} (from the repository root, with
+	      \texttt{data/} present):
+	      \begin{verbatim}
+python src/checks.py
+python src/train.py
+python src/experiment_c.py
+python src/decision_regions.py
+        \end{verbatim}
+	\item \textbf{Package versions:} Python 3.14.3, \texttt{numpy} 2.4.4,
+	      \texttt{scikit-learn} 1.8.0, \texttt{matplotlib} 3.11.2.
+	\item \textbf{Machine:} AMD Ryzen 5 4600H, 6 physical / 12 logical cores,
+	      Windows 11 Home 10.0.26200.
+	\item \textbf{Seeds:} network seeds $0,1,2$ via
+	      \texttt{np.random.default\_rng(seed)}; the SVM is deterministic; all
+	      other seeds are fixed in the scripts.
+	\item \textbf{Data files:} \texttt{data/linear.npz}, \texttt{data/xor.npz},
+	      \texttt{data/circles.npz}.
+	\item \textbf{Outputs:} \path{src/results/train_results.json},
+	      \path{src/results/experiment_c.json},
+	      \path{src/results/experiment_c_table.csv},
+	      \path{src/results/decision_regions.json},
+	      \path{src/results/decision_regions_grids.npz}, and the figures in
+	      \path{src/results/figures/}.
+	\item \textbf{Run time:} \texttt{python src/experiment\_c.py} takes about
+	      64~s on the machine above with three timing repeats and figures.
+\end{itemize}

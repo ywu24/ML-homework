@@ -1,0 +1,104 @@
+% ----------------------------------------------------------------------
+% Section 5 -- Discussion
+% Answers the five questions at the end of HOMEWORK.md Section 6, each
+% grounded in a specific figure or table entry.
+% ----------------------------------------------------------------------
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Which failures reflect the model class?}
+\label{sec:q1}
+
+The gross failures on \texttt{xor} and \texttt{circles} are consistent with a
+limitation of affine boundaries. Logistic regression and the linear SVM have
+training, validation, and test errors all near chance
+(Table~\ref{tab:results}), so they are not fitting the training data and then
+failing to generalize. Their panels in Figures~\ref{fig:regions-xor}
+and~\ref{fig:regions-circles} show a single line that cannot separate the
+classes or a constant classifier with no boundary in view. Two affine families
+with different losses and optimizers fail in the same way, which points to
+their common restriction. Not every failure is representational, however: the
+$h=2$ network on \texttt{xor} has a seed standard deviation of $0.110$ and one
+seed fares much better than the others, and the $\lambda$ and $C$ choices are
+often tied at the final validation error. Seed sensitivity, inactive units, and
+tied regularization values are optimization or finite-sample effects; the
+large \texttt{xor}/\texttt{circles} gap is not.
+
+\subsection{What hidden width and seed variability show}
+\label{sec:q2}
+
+Adding hidden units improves both training and test error on the nonlinear
+tasks. On \texttt{xor}, mean validation error falls from $0.245$ at $h=2$ to
+$0.108$ at $h=16$; on \texttt{circles} it falls from $0.242$ to $0.051$. On
+\texttt{linear} there is no room for improvement because every configuration
+already has zero error. The seed variability tells us that the $h=2$
+optimization is sensitive to initialization: on \texttt{xor} the three
+validation errors are approximately $0.31$, $0.12$, and $0.31$, whereas the
+$h=16$ seeds agree to within $0.002$. It does \emph{not} establish that
+$h=16$ is universally better, nor does it give a confidence interval for new
+training samples; it measures initialization sensitivity on one fixed dataset
+with three seeds. It also does not license selecting the most favourable seed:
+the reported result is the mean over all three runs of the configuration
+chosen by the validation rule, and the region figure uses seed~0 fixed in
+advance.
+
+\subsection{Handcrafted features versus learned representations}
+\label{sec:q3}
+
+The maps encode specific prior knowledge. For \texttt{xor}, $x_1x_2$ says that
+the label depends on whether the coordinates have the same or opposite signs;
+the boundary $\beta_1x_1+\beta_2x_2+\beta_3x_1x_2+b=0$ is a hyperbola in the
+input plane. For \texttt{circles}, $x_1^2+x_2^2$ says that only the squared
+radius matters, so the boundary is a circle. In both cases the model is linear
+in $\phi(x)$ but nonlinear in $x$. The mapped logistic regressions match the
+network on classification error ($0.109$ versus $0.108\pm0.001$ on
+\texttt{xor}, $0.045$ versus $0.045$ on \texttt{circles}) with far fewer
+parameters and essentially no seed variance, but they depend on the prior being
+correct. The network learns its representation from data and would still work
+if the relevant interaction or radius were not known in advance; the price is
+more parameters, more training time, and the seed sensitivity seen at $h=2$.
+The experiment shows that a good handcrafted map can substitute for a learned
+hidden layer on these tasks, not that it is generally superior.
+
+\subsection{Label noise, finite samples, and zero training error}
+\label{sec:q4}
+
+The datasets contain deliberate label noise, so even the correct conditional
+probability cannot make the cross-entropy zero and no classifier can drive test
+error to zero. The selected network and mapped model plateau at about $0.045$
+test error on \texttt{circles} and $0.108$ on \texttt{xor}, consistent with a
+nonzero noise floor rather than a remaining representational gap. A flexible
+model could still achieve zero training error by memorizing noisy labels, but
+that would not make it preferable. Finite samples also limit comparisons: for
+a proportion estimated from $m$ examples the standard error is
+$\sqrt{p(1-p)/m}$, about $0.011$ on the 2{,}000-example validation split and
+$0.016$ on the 1{,}000-example test split at $p\approx0.5$ (and about $0.007$
+on test near $p\approx0.05$). Many validation differences that decide the
+tie-breakers are therefore within sampling noise. Zero training error alone
+would not establish that a model is preferable: it can be produced by
+memorization, and on separable data it can coexist with parameters that never
+converge to a finite minimizer.
+
+\subsection{What convexity guarantees---and what it does not}
+\label{sec:q5}
+
+For logistic regression with $\lambda>0$, the objective is convex and smooth
+\cite{nocedal2006numerical}: the BCE term is a sum of convex functions of an
+affine map, and the $L_2$ penalty is strictly convex in the weights. Under the
+usual step-size and smoothness assumptions, full-batch gradient descent
+converges to the global minimizer, and with $\lambda>0$ the minimizer is
+unique. These conclusions concern the \emph{training objective} on the
+empirical distribution; they do not by themselves bound classification error
+or guarantee test performance. The unregularized case needs care: if the data
+are linearly separable, as on \texttt{linear}, the infimum of the objective is
+zero but it is approached only as $\|w\|\to\infty$, so there is no finite
+minimizer. Gradient descent can make the loss arbitrarily small while the
+parameter norm grows, and a finite iterate can still classify perfectly. None
+of this transfers automatically to the network: its objective is nonconvex and
+nonsmooth at the ReLU kinks, hidden-unit permutation symmetry makes even a
+global minimum non-unique as a parameter vector, and gradient descent can stop
+at a local minimum or saddle point. Different seeds can find different
+functions, and an inactive ReLU can remove a unit from the effective model; the
+$h=2$ seed spread is a concrete instance. Convex conclusions help explain the
+logistic baseline but cannot certify that the network found the best
+representable boundary.

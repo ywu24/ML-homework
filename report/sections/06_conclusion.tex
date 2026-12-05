@@ -1,0 +1,27 @@
+% ----------------------------------------------------------------------
+% Section 6 -- Conclusion
+% ----------------------------------------------------------------------
+\section{Conclusion}
+\label{sec:conclusion}
+
+The experiments separate the two causes. On \texttt{linear}, all three model
+families reach zero error and the model class does not matter. On \texttt{xor}
+and \texttt{circles}, logistic regression and the linear SVM stay at chance
+while a ReLU network and a logistic model on the prescribed nonlinear features
+recover the structure. That is a representational failure of affine boundaries,
+not an optimization failure: the same data and fixed update budget suffice once
+the hypothesis class can express the required boundary.
+
+Optimization and finite-sample effects remain visible at the margins. The
+$h=2$ network is sensitive to initialization and sometimes leaves units
+inactive; the $\lambda$ and $C$ choices are often tied within sampling
+uncertainty; and label noise places a floor under the achievable
+cross-entropy. These effects qualify the comparison but do not explain the
+large \texttt{xor}/\texttt{circles} gap. The handcrafted maps reproduce the
+benefit of the hidden layer when the right prior is supplied by hand, at the
+cost of relying on that prior.
+
+The pipeline is in \texttt{src/}; the commands, package versions, machine
+information, seeds, data files, and output locations are in
+\texttt{README.md}. The numerical results behind every table and figure are in
+\texttt{src/results/}.
