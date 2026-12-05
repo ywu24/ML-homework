@@ -66,3 +66,53 @@ circles   0.499 (0.693)       0.045 +/- 0.000 (0.243)           0.499    0.045 (
   essentially monotonically but training/validation error still rises on a few recorded
   updates; the logistic objective is flat near log 2 while its error stays near 0.49.
 
+DECISION REGIONS AND BOUNDARIES:
+Results visible in the figures
+- linear: all three models produce essentially the same affine boundary.
+- xor: logistic/SVM remain at roughly chance (train error ≈ 0.483/0.486) with a single linear boundary; network and mapped logistic recover the XOR structure (≈ 0.109).
+- circles: logistic and SVM collapse to a constant class-1 prediction (no boundary in view); network and mapped logistic recover the concentric structure (≈ 0.051/0.052).
+
+QUESTIONS
+Q1:hich observed failures are consistent with limitations of affine decision boundaries? Which
+may instead reflect optimization, regularization, or limited data?
+
+- The linear SVM and logistic regression fail on xor and circles, 
+while the network is able to learn the structure of the data, even 
+though the CE will never reach 0 due to the noisy nature of the datasets.
+
+Q2: oes adding hidden units improve training error, test error, or both? What does variability
+across initialization seeds tell you, and what does it not establish?
+
+- Adding hidden units in the NN improves both training and test error.
+- The variability across initialization seeds in the classification of XOR 
+tells us that the model is sensitive to the initial weights but 
+?
+
+Q3:How do the handcrafted features change the comparison with 
+the network? What prior information about the data is encoded 
+in each supplied map?
+
+- For XOR, we're encoding the fact that the data is separated by 
+a diagonal line, dividing the two classes into Quadrants 1/3 and 2/4.
+For circles, we're encoding the fact that the class depends on the distance
+of the point from the center.
+- The handcrafted features drammaticaly improve the performance of both 
+SVM and logistic regression, but how do they now perform compared to NN?
+
+Q4:How do deliberate label noise and the finite validation/test sample sizes affect your inter-
+pretation? Would zero training error alone establish that a model is preferable?
+
+- No, a zero training error alone does not establish that a model is preferable.
+It would rather suggest that the model may be overfitted, that's why we need the final 
+run on the test set (that the model has never seen before).
+- The deliberate label noise sets a lower bound on the CE of all our models. 
+None of them is able to differentiate between a noisy point and 
+a clean one.
+- The finite validation/test sample sizes affect ???
+
+Q5:hich convergence conclusions from convex optimization could be justified for logistic re-
+gression under their assumptions, and why do those conclusions not automatically transfer
+to the full neural-network objective? In particular, do not assume that unregularized logistic
+regression on separable data has a finite minimizer.
+
+- ???
