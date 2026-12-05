@@ -151,10 +151,10 @@ downstream scripts read them from there.
 ## Report
 
 The LaTeX source for the 4–6 page report is in `report/`; the compiled PDF is
-`report/main.pdf`. The body is 6 pages, with references and an optional appendix
-after it. The report reuses the figures in `src/results/figures/` and the
-compact table derived from `src/results/experiment_c_table.csv`. Compile it
-with:
+`report/main.pdf`. The body (title through conclusion) is six pages; references
+and the technical appendix follow. The report reuses the figures in
+`src/results/figures/` and the compact table derived from
+`src/results/experiment_c_table.csv`. Compile it with:
 
 ```bash
 cd report

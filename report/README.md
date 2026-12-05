@@ -57,32 +57,27 @@ report/
 | Report location | Homework requirement |
 |---|---|
 | `02_experimental_setup.tex` | Sections 2, 3, 5 (data, models, grids, budget) |
-| `03_implementation_checks.tex` | Section 4 (checks before experiments) |
+| `03_implementation_checks.tex` | Section 4 and Section 6.4 (checks before experiments; implementation evidence) |
 | `04_results.tex` §4.1 + `tables/results_table.tex` | Section 5.1, Section 6.1 |
 | `04_results.tex` §4.2 | Section 6.2 (decision regions) |
 | `04_results.tex` §4.3 | Section 5.2 (Experiment B) |
 | `04_results.tex` §4.4 | Section 5.3, Section 6.3 (curves/timing) |
 | `05_discussion.tex` | The five questions at the end of Section 6 |
-| `04_results.tex` §4.4 + `07_appendix.tex` | Section 6.4 (implementation evidence) |
 | `07_appendix.tex` | Full candidate results + reproducibility |
 
 ## Current state
 
-The checked-in skeleton compiles with `latexmk -pdf main.tex` to **6 pages of
-body text** (title through conclusion), followed by references and the
-appendix. The abstract still contains one visible `\todo{...}` placeholder, and
-the author line in `main.tex` must be filled in.
+The report compiles with `latexmk -pdf main.tex` to **six pages of body text**
+(title through conclusion), followed by references and the appendix on page 7.
+All content is final: the abstract and author line are filled in, the results
+table matches `../src/results/experiment_c_table.csv`, and the figures are the
+latest output of the scripts.
 
 ## Before submitting
 
-- Replace every visible `\todo{...}` placeholder with real prose.
-- Copy the final numbers from `../src/results/experiment_c_table.csv` into
-  `tables/results_table.tex` (values currently reflect the recorded run).
-- Confirm the figure PDFs are the latest output of the scripts.
+- Re-run the pipeline and `latexmk -pdf main.tex` so the figures, table, and
+  PDF match the recorded run.
 - Check the PDF is 4–6 pages **including figures and tables**; references and
-  the appendix may follow.
-- If the draft is too long, combine the three decision-region figures into a
-  single multi-panel figure and reduce the results table to the selected models
-  only. Do not drop the implementation checks or the training curves: both are
+  the appendix may follow. The current body ends on page 6.
+- Do not drop the implementation checks or the training curves: both are
   required evidence.
-- Update the author/date in `main.tex`.

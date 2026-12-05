@@ -13,34 +13,30 @@ lower is better.
 \label{sec:exp-a}
 
 Before training, we expected an affine rule to represent \texttt{linear} well
-and to fail on \texttt{xor} and \texttt{circles}. Table~\ref{tab:results}
+and to fail on \texttt{xor} and \texttt{circles}; Table~\ref{tab:results}
 confirms this. On \texttt{linear} all three families reach zero training,
-validation, and test error. On \texttt{xor}, the affine models stay near chance
-($0.481$ test error), while the selected network reaches
-$0.108\pm0.001$ and the mapped-feature logistic regression reaches $0.109$. On
-\texttt{circles}, the affine models are again near chance ($0.499$), while the
-network and the mapped model reach $0.045$.
+validation, and test error. On \texttt{xor} the affine models stay near chance
+($0.481$), while the network reaches $0.108\pm0.001$ and the mapped model
+$0.109$; on \texttt{circles} the affine models are near chance ($0.499$),
+while both nonlinear models reach $0.045$.
 
 \input{tables/results_table}
 
 Within the fixed grids the $\lambda$ and $C$ choices are often tied at the
-final validation error, so the prescribed tie-breakers, not the data, select
-them. Width behaves differently: on \texttt{xor}, $h=2$ has mean validation
-error $0.245$ with seed standard deviation $0.110$, whereas $h=16$ has $0.108$
-with standard deviation $0.001$; on \texttt{circles} the means are $0.242$ and
-$0.051$. Width therefore affects both the mean and the seed stability, most
-clearly on \texttt{xor}, while $\lambda$ within $\{0,10^{-3}\}$ does not
-separate the configurations.
+final validation error, so the prescribed tie-breakers select them. Width
+matters much more: going from $h=2$ to $h=16$ cuts mean validation error from
+$0.245$ to $0.108$ on \texttt{xor} and from $0.244$ to $0.051$ on
+\texttt{circles}.
 
 \subsection{Decision regions and boundaries}
 \label{sec:regions}
 
 Figures~\ref{fig:regions-linear}--\ref{fig:regions-circles} show the frozen
 selected models on a $300\times300$ grid in the original plane, with training
-observations only, common axis limits per dataset, class~0 blue and class~1
-red. The network panel always uses seed~0 of the selected $(h,\lambda)$
-configuration, fixed in advance. A constant classifier is labelled as such, and
-no spurious contour is drawn.
+observations only, common axis limits, class~0 blue and class~1 red, and the
+network at seed~0 of the selected $(h,\lambda)$ configuration, fixed in
+advance. A constant classifier is labelled as such, and no spurious contour is
+drawn.
 
 \begin{figure}[t]
 	\centering
@@ -54,9 +50,8 @@ no spurious contour is drawn.
 	\centering
 	\includegraphics[width=\linewidth]{decision_regions_xor.pdf}
 	\caption{\texttt{xor}: logistic regression and the linear SVM stay at chance
-		with one affine boundary; the network (seed~0, $h=16$,
-		$\lambda=10^{-3}$) and the mapped-feature logistic regression recover the
-		quadrant structure.}
+		with one affine boundary; the network (seed~0) and the mapped model
+		recover the quadrant structure.}
 	\label{fig:regions-xor}
 \end{figure}
 
@@ -64,15 +59,10 @@ no spurious contour is drawn.
 	\centering
 	\includegraphics[width=\linewidth]{decision_regions_circles.pdf}
 	\caption{\texttt{circles}: the affine models collapse to a constant class-1
-		prediction, so no boundary appears; the network and the mapped-feature
-		logistic regression recover the concentric structure.}
+		prediction; the network and the mapped model recover the concentric
+		structure.}
 	\label{fig:regions-circles}
 \end{figure}
-
-The figures show the failure mode directly: the affine models have no boundary
-of the required shape to fit. The network and the mapped models succeed on the
-same data with the same evaluation protocol, which isolates the model class as
-the dominant explanation for the \texttt{xor} and \texttt{circles} failures.
 
 \subsection{Experiment B: adding nonlinear features explicitly}
 \label{sec:exp-b}
@@ -92,29 +82,26 @@ coordinate for concentric classes. A model that is linear in $\phi(x)$ can
 therefore have a nonlinear boundary in $x$, because
 $\beta^\top\phi(x)+b=0$ is a line in feature space but a curve in input space.
 
-The comparison with the network is close. On \texttt{xor}, mapped-feature
-logistic regression reaches $0.109$ test error, essentially the network's
-$0.108\pm0.001$; on \texttt{circles} both reach $0.045$. The mapped model has
-far fewer parameters and essentially no seed variance, but it depends on the
-correct prior being supplied; the network learns its representation from data.
+The mapped model matches the network's test error ($0.109$ versus
+$0.108\pm0.001$ on \texttt{xor}; $0.045$ on \texttt{circles}) with far fewer
+parameters, but it relies on the supplied prior.
 
 \subsection{Experiment C: training and held-out performance}
 \label{sec:exp-c}
 
 After freezing all choices, the selected models were evaluated on the test
-splits without refitting on validation data. Test and validation errors agree
-closely (Table~\ref{tab:results}). For the noisy dataset fixed before viewing
-test results, \texttt{circles}, Figure~\ref{fig:curves} plots the regularized
-training objective, the unregularized validation cross-entropy, and the
-training and validation errors over updates.
+splits without refitting on validation data (Table~\ref{tab:results}). For the
+noisy dataset fixed before viewing test results, \texttt{circles},
+Figure~\ref{fig:curves} plots the regularized training objective, the
+unregularized validation cross-entropy, and the training and validation errors
+over updates.
 
 \begin{figure}[t]
 	\centering
 	\includegraphics[width=\linewidth]{experiment_c_circles_training_curves.pdf}
 	\caption{\texttt{circles} training dynamics for the selected logistic model
-		and the three seeds of the selected network. The regularized objective and
-		the unregularized validation cross-entropy have different meanings and
-		scales; neither is the same quantity as classification error.}
+		and the three network seeds. The objective, validation cross-entropy, and
+		classification error are different quantities with different scales.}
 	\label{fig:curves}
 \end{figure}
 
@@ -130,6 +117,5 @@ Wall-clock time was approximately $0.09$--$0.20$~s for logistic regression,
 $0.39$~s for the selected $h=2$ network on \texttt{linear}, and
 $0.93$--$1.26$~s for the selected $h=16$ networks on \texttt{xor} and
 \texttt{circles}, excluding diagnostics. The two handwritten models use the
-same number of full passes but different numbers of parameters, so network cost
-grows with $h$; the library SVM's time is not reported for the reason given in
-Section~\ref{sec:protocol}.
+same passes but different parameter counts, so network cost grows with $h$;
+the library SVM's time is not reported (Section~\ref{sec:protocol}).

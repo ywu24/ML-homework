@@ -15,9 +15,9 @@ The central question of this homework is
 The distinction matters because the remedies differ: a representational
 failure needs a richer feature space or hypothesis class, whereas an
 optimization failure needs a better optimizer, initialization, or training
-budget. A low training error does not settle the question either, since a
-flexible model can fit noise and a convex model can reach its global optimum
-while still being unable to represent the target rule.
+budget. A low training error does not settle the question: a flexible model can fit
+noise, and a convex model can reach its optimum while still being unable to
+represent the target rule.
 
 We study three two-dimensional binary tasks (\texttt{linear}, \texttt{xor},
 \texttt{circles}) with logistic regression, a one-hidden-layer ReLU network,
@@ -37,8 +37,6 @@ with a representational limitation; if results change substantially with
 initialization or regularization, optimization or finite-sample effects are
 also at play.
 
-Section~\ref{sec:setup} describes the data, models, grids, selection rules, and
-training protocol; Section~\ref{sec:checks} reports the implementation checks;
-Section~\ref{sec:results} presents Experiments A--C; and
-Section~\ref{sec:discussion} answers the five questions from Section~6 of the
-assignment.
+Section~\ref{sec:setup} gives the setup and Section~\ref{sec:checks} the
+implementation checks; Section~\ref{sec:results} reports Experiments A--C, and
+Section~\ref{sec:discussion} answers the five assignment questions.

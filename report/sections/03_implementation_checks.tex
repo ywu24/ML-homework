@@ -45,8 +45,3 @@ each row are saved in \texttt{src/results/checks.json}.
 		passed on all three datasets before the experiments were run.}
 	\label{tab:checks}
 \end{table}
-
-The prediction check compares the vectorized \texttt{decision\_function},
-\texttt{forward}, and \texttt{predict\_proba} paths with a separate loop over
-individual examples. The gradient check compares every returned array with the
-shape of its parameter and confirms that it is finite.

@@ -4,25 +4,23 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-The experiments separate the two causes. On \texttt{linear}, all three model
+The two causes separate cleanly: on \texttt{linear}, all three model
 families reach zero error and the model class does not matter. On \texttt{xor}
 and \texttt{circles}, logistic regression and the linear SVM stay at chance
 while a ReLU network and a logistic model on the prescribed nonlinear features
 recover the structure. That is primarily a representational failure of affine
-boundaries, rather than an optimization failure: the same data and fixed update
-budget suffice once the hypothesis class can express the required boundary.
+boundaries, not an optimization failure: the same data and fixed budget suffice
+once the hypothesis class can express the required boundary.
 
 Optimization and finite-sample effects remain visible at the margins. The
 $h=2$ network is sensitive to initialization and may leave units
 inactive; the $\lambda$ and $C$ choices are often tied within sampling
 uncertainty; and label noise places a floor under the achievable
-classification error. These effects affect the precise numbers and the choice
+classification error. These effects move the precise numbers and the choice
 among near-tied candidates, but they do not explain the large gap between the
-affine and nonlinear models on \texttt{xor} and \texttt{circles}. The
-handcrafted maps reproduce the benefit of the hidden layer when the right prior
-is supplied by hand, at the cost of relying on that prior.
+affine and nonlinear models. The
+handcrafted maps reproduce the hidden layer's benefit when the right prior is
+supplied, at the cost of relying on that prior.
 
-The pipeline is in \texttt{src/}; the commands, package versions, machine
-information, seeds, data files, and output locations are in
-\texttt{README.md}. The numerical results behind every table and figure are in
-\texttt{src/results/}.
+Code and outputs are in \texttt{src/}; \texttt{README.md} lists the commands,
+versions, machine, seeds, data files, and output locations.
