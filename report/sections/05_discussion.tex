@@ -21,8 +21,9 @@ their common restriction. Not every failure is representational, however: the
 $h=2$ network on \texttt{xor} has a seed standard deviation of $0.110$ and one
 seed fares much better than the others, and the $\lambda$ and $C$ choices are
 often tied at the final validation error. Seed sensitivity, inactive units, and
-tied regularization values are optimization or finite-sample effects; the
-large \texttt{xor}/\texttt{circles} gap is not.
+tied regularization values are optimization or finite-sample effects; they do
+not explain the large gap between the affine and nonlinear models on
+\texttt{xor} and \texttt{circles}.
 
 \subsection{What hidden width and seed variability show}
 \label{sec:q2}
@@ -82,8 +83,8 @@ converge to a finite minimizer.
 \subsection{What convexity guarantees---and what it does not}
 \label{sec:q5}
 
-For logistic regression with $\lambda>0$, the objective is convex and smooth
-\cite{nocedal2006numerical}: the BCE term is a sum of convex functions of an
+For logistic regression with $\lambda>0$, the objective is convex and smooth:
+the BCE term is a sum of convex functions of an
 affine map, and the $L_2$ penalty is strictly convex in the weights. Under the
 usual step-size and smoothness assumptions, full-batch gradient descent
 converges to the global minimizer, and with $\lambda>0$ the minimizer is

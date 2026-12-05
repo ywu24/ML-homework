@@ -44,7 +44,7 @@
 \setlength{\emergencystretch}{2em}
 
 \title{From Linear Classifiers to Learned Representations}
-\author{Student Name \\ \texttt{student@example.com}}
+\author{Yi Hao Wu \\ \texttt{wu.2106064@studenti.uniroma1.it}}
 \date{Machine Learning Homework \\ \today}
 
 \begin{document}
@@ -63,9 +63,13 @@
 	prescribed nonlinear features by hand. By fixing the update budget, selecting
 	hyperparameters on validation data only, and inspecting decision regions and
 	training curves, we separate representational limitations from optimization
-	and finite-sample effects. \todo{One or two sentences with the headline
-		numbers: affine models on \texttt{xor}/\texttt{circles} versus the network and
-		mapped-feature logistic regression, and the role of hidden width.}
+	and finite-sample effects. Affine models reach zero error on linear but
+	remain at chance on xor (0.481) and circles (0.499), whereas the network
+	and the mapped-feature logistic regression reach 0.108/0.109 and 0.045.
+	Hidden width is decisive on the nonlinear tasks: increasing h from 2 to 16
+	cuts mean validation error from 0.245 to 0.108 on xor and from 0.242 to 0.051
+	on circles,
+	while the regularization choices within the prescribed grid are largely tied.
 \end{abstract}
 
 \input{sections/01_introduction}

@@ -48,6 +48,4 @@ summarizes the outcome for all three datasets.
 The prediction check compares the vectorized \texttt{decision\_function},
 \texttt{forward}, and \texttt{predict\_proba} paths with a separate loop over
 individual examples. The gradient check compares every returned array with the
-shape of its parameter and confirms that it is finite. These are not merely
-software tests: they establish that the numerical objects used in the
-comparisons below are the intended ones.
+shape of its parameter and confirms that it is finite.

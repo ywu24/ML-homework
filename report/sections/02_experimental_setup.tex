@@ -6,6 +6,9 @@
 \section{Experimental setup}
 \label{sec:setup}
 
+The setup below follows the course lectures and lecture notes
+\cite{fusco2026ml}.
+
 \subsection{Data and preprocessing}
 \label{sec:data}
 
@@ -33,7 +36,7 @@ fresh standardizer is fitted on the mapped training features.
 \paragraph{Logistic regression.}
 With $p_\theta(u)=\sigma(w^\top u+b)$ and $\sigma(z)=1/(1+e^{-z})$, the
 objective is mean binary cross-entropy (natural log) plus an $L_2$ penalty on
-the weights \cite{bishop2006pattern}:
+the weights:
 \begin{equation}
 	J_{\mathrm{log}}(\theta)
 	= \frac{1}{n}\sum_{i=1}^{n}
@@ -45,25 +48,26 @@ The bias is unpenalized.
 
 \paragraph{ReLU network.}
 The network has one hidden layer of $h$ nodes and a sigmoid output
-\cite{goodfellow2016deep}:
+$p_\theta(u)=\sigma(f_\theta(u))$, where the logit is
 \begin{equation}
 	f_\theta(u)=W_2\,\mathrm{ReLU}(W_1u+b_1)+b_2,
-	\quad
+	\qquad
 	\mathrm{ReLU}(z)=\max(0,z),
 	\quad
 	\mathrm{ReLU}'(0)=0 ,
 \end{equation}
 with $W_1\in\mathbb{R}^{h\times 2}$, $b_1\in\mathbb{R}^{h}$,
 $W_2\in\mathbb{R}^{1\times h}$, and $b_2\in\mathbb{R}$. The objective is mean
-BCE plus $\lambda$ times the sum of squared weights; biases are unpenalized.
-Following the variance-preserving ReLU initialization
-\cite{he2015delving}, entries of $W_1$ are drawn from
+BCE (on $p_\theta$) plus $\lambda$ times the sum of squared weights; biases are
+unpenalized.
+Following the prescribed variance-preserving ReLU initialization, entries of
+$W_1$ are drawn from
 $\mathcal{N}(0,2/d)$ and entries of $W_2$ from $\mathcal{N}(0,1/h)$ using
 standard deviations $\sqrt{2/d}$ and $\sqrt{1/h}$, with all biases set to zero.
 
 \paragraph{Linear SVM.}
-We use \path{sklearn.svm.SVC(kernel="linear")} with penalty parameter $C$
-\cite{cortes1995support,pedregosa2011scikit}. The SVM exposes scores and hard
+We use \path{sklearn.svm.SVC(kernel="linear")} with penalty parameter $C$.
+The SVM exposes scores and hard
 predictions, not calibrated probabilities, so its cross-entropy is blank.
 Logistic and hinge objectives have different scales; models are compared only
 through classification error.

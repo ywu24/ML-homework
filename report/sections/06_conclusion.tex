@@ -16,10 +16,11 @@ Optimization and finite-sample effects remain visible at the margins. The
 $h=2$ network is sensitive to initialization and sometimes leaves units
 inactive; the $\lambda$ and $C$ choices are often tied within sampling
 uncertainty; and label noise places a floor under the achievable
-cross-entropy. These effects qualify the comparison but do not explain the
-large \texttt{xor}/\texttt{circles} gap. The handcrafted maps reproduce the
-benefit of the hidden layer when the right prior is supplied by hand, at the
-cost of relying on that prior.
+classification error. These effects affect the precise numbers and the choice
+among near-tied candidates, but they do not explain the large gap between the
+affine and nonlinear models on \texttt{xor} and \texttt{circles}. The
+handcrafted maps reproduce the benefit of the hidden layer when the right prior
+is supplied by hand, at the cost of relying on that prior.
 
 The pipeline is in \texttt{src/}; the commands, package versions, machine
 information, seeds, data files, and output locations are in
