@@ -5,7 +5,7 @@
 From the repository root, with `data/` present:
 
 ```bash
-python src/checks.py            # Section 4 implementation checks
+python src/checks.py            # Section 4 implementation checks (writes results/checks.json)
 python src/train.py             # Section 5.1/5.2 grid + validation selection
 python src/experiment_c.py      # Section 5.3 test evaluation, curves, timing
 python src/decision_regions.py  # Section 6.2 decision regions and boundaries
@@ -16,6 +16,42 @@ frozen selections from it and writes `src/results/experiment_c.json`,
 `src/results/experiment_c_table.csv`, and the training-curve figures.
 `decision_regions.py` also reads the frozen selections and writes the
 decision-region figures plus the numerical grids behind them.
+
+## Reproducibility details
+
+- **Reproduction command:** the four commands above, run from the repository
+  root with `data/` present.
+- **Package versions:** Python 3.14.3, `numpy` 2.4.4, `scikit-learn` 1.8.0,
+  `matplotlib` 3.11.2.
+- **Machine:** AMD Ryzen 5 4600H, 6 physical / 12 logical cores, Windows 11
+  Home 10.0.26200.
+- **Run time:** `python src/experiment_c.py` takes about 64 s on the machine
+  above with the default three timing repeats and figure generation
+  (`--timing-repeats 1` shortens the run). Selected-model wall-clock training
+  times, with diagnostics excluded, are reported in
+  `src/results/experiment_c_table.csv`; the library SVM is not timed.
+- **Data files:** `data/linear.npz`, `data/xor.npz`, `data/circles.npz`. The
+  standardized cache in `src/processed_data/` is rebuilt automatically if it
+  is missing.
+- **Seeds:** every network `(h, λ)` configuration is trained with
+  `np.random.default_rng(seed)` for seeds `0, 1, 2`, keeping the sample order
+  fixed. Logistic regression starts from zero parameters and the linear SVM is
+  deterministic, so neither requires an additional random seed.
+- **Output locations:**
+  - `src/results/checks.json` — measured evidence behind the Section 4
+    implementation-check table (shapes, class counts, standardization and
+    prediction residuals, gradient shapes and magnitudes);
+  - `src/results/train_results.json` — validation metrics and training history
+    for every candidate;
+  - `src/results/experiment_c.json` — selected-model test metrics, timings, and
+    the circles training curves;
+  - `src/results/experiment_c_table.csv` — the compact Section 6 table;
+  - `src/results/decision_regions.json` — axis limits, train errors, predicted
+    class fractions, boundary flags, and the network seed;
+  - `src/results/decision_regions_grids.npz` — the numerical prediction grids
+    behind the decision-region figures;
+  - `src/results/figures/` — decision-region and training-curve figures in both
+    `.png` and `.pdf` format.
 
 ## Report — `report/`
 
@@ -92,6 +128,13 @@ Run it as a script (needs numpy):
 ```bash
 python src/checks.py
 ```
+
+Besides printing a one-line summary per dataset, the script writes every
+measured value to `src/results/checks.json` (override with `--output PATH`), so
+the implementation-check table in the report has a machine-readable source.
+The record includes the per-split shapes and class counts, the maximum
+standardization and transform residuals, the maximum vectorized-versus-loop
+prediction differences, and the gradient shapes and magnitudes.
 
 ## Models — `src/models.py`
 
@@ -233,18 +276,6 @@ unregularized validation cross-entropy can also move independently of the
 objective because it excludes the penalty and is evaluated on held-out data.
 So a lower objective is evidence about the optimization problem, not a
 guarantee about the 0/1 error at each iterate.
-
-### Environment used for the recorded Experiment C results
-
-- Machine: AMD Ryzen 5 4600H, 6 physical / 12 logical cores, Windows 11 Home
-  10.0.26200.
-- Python 3.14.3, `numpy` 2.4.4, `scikit-learn` 1.8.0, `matplotlib` 3.11.2.
-- Data files: `data/linear.npz`, `data/xor.npz`, `data/circles.npz` (the
-  standardized cache in `src/processed_data/` is rebuilt automatically if it is
-  missing).
-- `python src/experiment_c.py` takes about 64 s on this machine with the
-  default three timing repeats and figure generation; `--timing-repeats 1`
-  shortens the run.
 
 ## Decision regions and boundaries — `src/decision_regions.py`
 

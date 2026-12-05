@@ -1,0 +1,407 @@
+{
+  "meta": {
+    "generated_at": "2026-12-05T20:10:55.896288+00:00",
+    "experiment": "Section 4 implementation checks",
+    "datasets": [
+      "linear",
+      "xor",
+      "circles"
+    ],
+    "check_seed": 0,
+    "check_examples": 5,
+    "check_hidden": 4,
+    "tolerance": 1e-12,
+    "data_dir": "C:\\Users\\pe240\\Desktop\\Uni\\Magistrale\\ML\\Homework\\data",
+    "processed_dir": "C:\\Users\\pe240\\Desktop\\Uni\\Magistrale\\ML\\Homework\\src\\processed_data",
+    "note": "Every assertion behind the implementation-check table passed. The recorded values are the measured evidence (shapes, class counts, maximum deviations, standardization residuals and gradient magnitudes), not tolerances or expected constants."
+  },
+  "datasets": {
+    "linear": {
+      "source": "cache",
+      "dataset": {
+        "splits": {
+          "train": {
+            "X_shape": [
+              6000,
+              2
+            ],
+            "y_shape": [
+              6000
+            ],
+            "standardized_shape": [
+              6000,
+              2
+            ],
+            "max_abs_raw_value": 0.9998691857329673,
+            "max_abs_standardized_value": 1.7468355013157106,
+            "max_abs_transform_difference": 0.0,
+            "class_counts": [
+              3575,
+              2425
+            ]
+          },
+          "val": {
+            "X_shape": [
+              2000,
+              2
+            ],
+            "y_shape": [
+              2000
+            ],
+            "standardized_shape": [
+              2000,
+              2
+            ],
+            "max_abs_raw_value": 0.9998546072706793,
+            "max_abs_standardized_value": 1.7472808232351738,
+            "max_abs_transform_difference": 0.0,
+            "class_counts": [
+              1197,
+              803
+            ]
+          },
+          "test": {
+            "X_shape": [
+              1000,
+              2
+            ],
+            "y_shape": [
+              1000
+            ],
+            "standardized_shape": [
+              1000,
+              2
+            ],
+            "max_abs_raw_value": 0.9992239581281852,
+            "max_abs_standardized_value": 1.7431806148994202,
+            "max_abs_transform_difference": 0.0,
+            "class_counts": [
+              597,
+              403
+            ]
+          }
+        },
+        "standardization": {
+          "max_abs_training_mean": 1.2893390059313485e-16,
+          "max_abs_training_std_minus_one": 1.3322676295501878e-15,
+          "tolerance": 1e-12
+        }
+      },
+      "predictions_and_gradients": {
+        "logistic": {
+          "examples": 5,
+          "max_abs_logit_difference_vs_loop": 0.0,
+          "max_abs_probability_difference_vs_loop": 0.0,
+          "predictions_match_loop": true,
+          "gradient_shapes": {
+            "dw": [
+              2
+            ],
+            "db": []
+          },
+          "max_abs_gradient": 0.4590863377707515,
+          "gradients_finite": true
+        },
+        "network": {
+          "examples": 5,
+          "hidden_width": 4,
+          "max_abs_logit_difference_vs_loop": 0.0,
+          "max_abs_probability_difference_vs_loop": 0.0,
+          "predictions_match_loop": true,
+          "gradient_shapes": {
+            "dW1": [
+              4,
+              2
+            ],
+            "db1": [
+              4
+            ],
+            "dW2": [
+              1,
+              4
+            ],
+            "db2": [
+              1
+            ]
+          },
+          "max_abs_gradient": 0.2475270488151732,
+          "gradients_finite": true
+        }
+      }
+    },
+    "xor": {
+      "source": "cache",
+      "dataset": {
+        "splits": {
+          "train": {
+            "X_shape": [
+              6000,
+              2
+            ],
+            "y_shape": [
+              6000
+            ],
+            "standardized_shape": [
+              6000,
+              2
+            ],
+            "max_abs_raw_value": 1.839420605845358,
+            "max_abs_standardized_value": 2.194855016255963,
+            "max_abs_transform_difference": 0.0,
+            "class_counts": [
+              3007,
+              2993
+            ]
+          },
+          "val": {
+            "X_shape": [
+              2000,
+              2
+            ],
+            "y_shape": [
+              2000
+            ],
+            "standardized_shape": [
+              2000,
+              2
+            ],
+            "max_abs_raw_value": 1.63988786091187,
+            "max_abs_standardized_value": 1.9564695990901473,
+            "max_abs_transform_difference": 0.0,
+            "class_counts": [
+              962,
+              1038
+            ]
+          },
+          "test": {
+            "X_shape": [
+              1000,
+              2
+            ],
+            "y_shape": [
+              1000
+            ],
+            "standardized_shape": [
+              1000,
+              2
+            ],
+            "max_abs_raw_value": 1.6267046691677867,
+            "max_abs_standardized_value": 1.9494860388863333,
+            "max_abs_transform_difference": 0.0,
+            "class_counts": [
+              509,
+              491
+            ]
+          }
+        },
+        "standardization": {
+          "max_abs_training_mean": 4.141131881851834e-17,
+          "max_abs_training_std_minus_one": 6.661338147750939e-16,
+          "tolerance": 1e-12
+        }
+      },
+      "predictions_and_gradients": {
+        "logistic": {
+          "examples": 5,
+          "max_abs_logit_difference_vs_loop": 1.1102230246251565e-16,
+          "max_abs_probability_difference_vs_loop": 1.1102230246251565e-16,
+          "predictions_match_loop": true,
+          "gradient_shapes": {
+            "dw": [
+              2
+            ],
+            "db": []
+          },
+          "max_abs_gradient": 0.21639435862489292,
+          "gradients_finite": true
+        },
+        "network": {
+          "examples": 5,
+          "hidden_width": 4,
+          "max_abs_logit_difference_vs_loop": 5.551115123125783e-17,
+          "max_abs_probability_difference_vs_loop": 0.0,
+          "predictions_match_loop": true,
+          "gradient_shapes": {
+            "dW1": [
+              4,
+              2
+            ],
+            "db1": [
+              4
+            ],
+            "dW2": [
+              1,
+              4
+            ],
+            "db2": [
+              1
+            ]
+          },
+          "max_abs_gradient": 0.26741661911612713,
+          "gradients_finite": true
+        }
+      },
+      "feature_map": {
+        "feature_map": "phi_xor(x) = (x1, x2, x1*x2)",
+        "mapped_shapes": {
+          "train": [
+            6000,
+            3
+          ],
+          "val": [
+            2000,
+            3
+          ],
+          "test": [
+            1000,
+            3
+          ]
+        },
+        "max_abs_third_column_difference_vs_definition": 0.0,
+        "first_two_columns_match_raw": true,
+        "standardization": {
+          "max_abs_training_mean": 4.8331709005348483e-17,
+          "max_abs_training_std_minus_one": 1.4432899320127035e-15,
+          "tolerance": 1e-12
+        }
+      }
+    },
+    "circles": {
+      "source": "cache",
+      "dataset": {
+        "splits": {
+          "train": {
+            "X_shape": [
+              6000,
+              2
+            ],
+            "y_shape": [
+              6000
+            ],
+            "standardized_shape": [
+              6000,
+              2
+            ],
+            "max_abs_raw_value": 1.8452541789380972,
+            "max_abs_standardized_value": 2.440749568855481,
+            "max_abs_transform_difference": 0.0,
+            "class_counts": [
+              2948,
+              3052
+            ]
+          },
+          "val": {
+            "X_shape": [
+              2000,
+              2
+            ],
+            "y_shape": [
+              2000
+            ],
+            "standardized_shape": [
+              2000,
+              2
+            ],
+            "max_abs_raw_value": 1.7385048079265388,
+            "max_abs_standardized_value": 2.3059408556284677,
+            "max_abs_transform_difference": 0.0,
+            "class_counts": [
+              992,
+              1008
+            ]
+          },
+          "test": {
+            "X_shape": [
+              1000,
+              2
+            ],
+            "y_shape": [
+              1000
+            ],
+            "standardized_shape": [
+              1000,
+              2
+            ],
+            "max_abs_raw_value": 1.7177856808919139,
+            "max_abs_standardized_value": 2.271917484634182,
+            "max_abs_transform_difference": 0.0,
+            "class_counts": [
+              499,
+              501
+            ]
+          }
+        },
+        "standardization": {
+          "max_abs_training_mean": 5.678790770957675e-17,
+          "max_abs_training_std_minus_one": 1.887379141862766e-15,
+          "tolerance": 1e-12
+        }
+      },
+      "predictions_and_gradients": {
+        "logistic": {
+          "examples": 5,
+          "max_abs_logit_difference_vs_loop": 0.0,
+          "max_abs_probability_difference_vs_loop": 0.0,
+          "predictions_match_loop": true,
+          "gradient_shapes": {
+            "dw": [
+              2
+            ],
+            "db": []
+          },
+          "max_abs_gradient": 0.2410224602999385,
+          "gradients_finite": true
+        },
+        "network": {
+          "examples": 5,
+          "hidden_width": 4,
+          "max_abs_logit_difference_vs_loop": 0.0,
+          "max_abs_probability_difference_vs_loop": 0.0,
+          "predictions_match_loop": true,
+          "gradient_shapes": {
+            "dW1": [
+              4,
+              2
+            ],
+            "db1": [
+              4
+            ],
+            "dW2": [
+              1,
+              4
+            ],
+            "db2": [
+              1
+            ]
+          },
+          "max_abs_gradient": 0.1849391022639723,
+          "gradients_finite": true
+        }
+      },
+      "feature_map": {
+        "feature_map": "phi_circles(x) = (x1, x2, x1^2 + x2^2)",
+        "mapped_shapes": {
+          "train": [
+            6000,
+            3
+          ],
+          "val": [
+            2000,
+            3
+          ],
+          "test": [
+            1000,
+            3
+          ]
+        },
+        "max_abs_third_column_difference_vs_definition": 0.0,
+        "first_two_columns_match_raw": true,
+        "standardization": {
+          "max_abs_training_mean": 1.214509974071613e-15,
+          "max_abs_training_std_minus_one": 2.1094237467877974e-15,
+          "tolerance": 1e-12
+        }
+      }
+    }
+  }
+}

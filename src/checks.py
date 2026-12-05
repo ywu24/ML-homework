@@ -1,9 +1,18 @@
 #!/usr/bin/env python3
-"""Section 4 implementation checks for the three supplied datasets."""
+"""Section 4 implementation checks for the three supplied datasets.
+
+Every check is asserted, and the measured evidence is also written to
+``src/results/checks.json`` so that the implementation-check table in the
+report has a machine-readable source. Run ``python src/checks.py``.
+"""
 from __future__ import annotations
 
+import argparse
+import json
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -29,10 +38,37 @@ CHECK_SEED = 0
 CHECK_EXAMPLES = 5
 CHECK_HIDDEN = 4
 
+#: Tolerance used for the standardization checks.
+TOLERANCE = 1e-12
 
-def check_dataset(name: str, data, standardizer, splits, labels) -> None:
+DEFAULT_OUTPUT = SRC_DIR / "results" / "checks.json"
+
+
+def _jsonable(value: Any) -> Any:
+    """Recursively convert numpy types and non-finite floats for strict JSON."""
+    if isinstance(value, dict):
+        return {str(key): _jsonable(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_jsonable(item) for item in value]
+    if isinstance(value, np.ndarray):
+        return [_jsonable(item) for item in value.tolist()]
+    if isinstance(value, np.integer):
+        return int(value)
+    if isinstance(value, np.bool_):
+        return bool(value)
+    if isinstance(value, np.floating):
+        value = float(value)
+    if isinstance(value, float):
+        return value if np.isfinite(value) else None
+    if isinstance(value, (bool, int, str)) or value is None:
+        return value
+    return str(value)
+
+
+def check_dataset(name: str, data, standardizer, splits, labels) -> dict[str, Any]:
     """Check shapes, finite values, labels, and the standardization."""
     sizes, dimension = EXPECTED[f"{name}.npz"]
+    split_records: dict[str, Any] = {}
 
     for split, n in zip(SPLITS, sizes):
         X, y, U = data[f"X_{split}"], data[f"y_{split}"], splits[split]
@@ -43,15 +79,37 @@ def check_dataset(name: str, data, standardizer, splits, labels) -> None:
         assert np.isfinite(U).all(), (name, split, "non-finite U")
         assert np.isin(y, (0, 1)).all(), (name, split, np.unique(y))
         assert np.array_equal(labels[split], y), (name, split, "labels changed")
-        assert np.allclose(U, standardizer.transform(X)), (name, split, "wrong transform")
+        transform = standardizer.transform(X)
+        max_transform_difference = float(np.abs(U - transform).max())
+        assert np.allclose(U, transform), (name, split, "wrong transform")
+        split_records[split] = {
+            "X_shape": list(X.shape),
+            "y_shape": list(y.shape),
+            "standardized_shape": list(U.shape),
+            "max_abs_raw_value": float(np.abs(X).max()),
+            "max_abs_standardized_value": float(np.abs(U).max()),
+            "max_abs_transform_difference": max_transform_difference,
+            "class_counts": [int(np.sum(y == 0)), int(np.sum(y == 1))],
+        }
 
-    assert np.allclose(splits["train"].mean(axis=0), 0.0, atol=1e-12), name
-    assert np.allclose(splits["train"].std(axis=0), 1.0, atol=1e-12), name
+    train_mean = splits["train"].mean(axis=0)
+    train_std = splits["train"].std(axis=0)
+    assert np.allclose(train_mean, 0.0, atol=TOLERANCE), name
+    assert np.allclose(train_std, 1.0, atol=TOLERANCE), name
+
+    return {
+        "splits": split_records,
+        "standardization": {
+            "max_abs_training_mean": float(np.abs(train_mean).max()),
+            "max_abs_training_std_minus_one": float(np.abs(train_std - 1.0).max()),
+            "tolerance": TOLERANCE,
+        },
+    }
 
 
 def check_logistic_predictions_and_gradients(
     name: str, U: np.ndarray, y: np.ndarray
-) -> None:
+) -> dict[str, Any]:
     """Compare vectorized logistic predictions with a per-example loop.
 
     The parameters are deliberately non-zero (and the L2 term active) so the
@@ -70,7 +128,9 @@ def check_logistic_predictions_and_gradients(
 
     vectorized_logits = model.decision_function(example)
     assert np.allclose(vectorized_logits, per_example_logits), (name, "logistic logits")
-    assert np.allclose(model.predict_proba(example), sigmoid(per_example_logits)), (
+    probabilities = model.predict_proba(example)
+    expected_probabilities = sigmoid(per_example_logits)
+    assert np.allclose(probabilities, expected_probabilities), (
         name,
         "logistic probabilities",
     )
@@ -85,10 +145,24 @@ def check_logistic_predictions_and_gradients(
     assert np.isfinite(dw).all(), (name, "logistic non-finite dw")
     assert np.isfinite(db), (name, "logistic non-finite db")
 
+    return {
+        "examples": CHECK_EXAMPLES,
+        "max_abs_logit_difference_vs_loop": float(
+            np.abs(vectorized_logits - per_example_logits).max()
+        ),
+        "max_abs_probability_difference_vs_loop": float(
+            np.abs(probabilities - expected_probabilities).max()
+        ),
+        "predictions_match_loop": True,
+        "gradient_shapes": {"dw": list(dw.shape), "db": list(np.shape(db))},
+        "max_abs_gradient": float(max(np.abs(dw).max(), np.abs(db))),
+        "gradients_finite": True,
+    }
+
 
 def check_network_predictions_and_gradients(
     name: str, U: np.ndarray, y: np.ndarray
-) -> None:
+) -> dict[str, Any]:
     """Compare vectorized network predictions with a per-example loop.
 
     Non-zero biases keep every path through the network exercised, and the
@@ -112,11 +186,15 @@ def check_network_predictions_and_gradients(
 
     _, _, vectorized_logits, _ = model.forward(example)
     assert np.allclose(vectorized_logits, per_example_logits), (name, "network logits")
-    assert np.allclose(
-        model.predict_proba(example), sigmoid(per_example_logits)
-    ), (name, "network probabilities")
+    probabilities = model.predict_proba(example)
+    expected_probabilities = sigmoid(per_example_logits)
+    assert np.allclose(probabilities, expected_probabilities), (
+        name,
+        "network probabilities",
+    )
 
     dW1, db1, dW2, db2 = model.gradients(example, y[:CHECK_EXAMPLES])
+    gradient_shapes: dict[str, list[int]] = {}
     for label, gradient, parameter in (
         ("dW1", dW1, model.weights1_),
         ("db1", db1, model.biases1_),
@@ -125,25 +203,50 @@ def check_network_predictions_and_gradients(
     ):
         assert gradient.shape == parameter.shape, (name, label, gradient.shape)
         assert np.isfinite(gradient).all(), (name, f"non-finite {label}")
+        gradient_shapes[label] = list(gradient.shape)
+
+    maximum_gradient = max(
+        np.abs(gradient).max() for gradient in (dW1, db1, dW2, db2)
+    )
+    return {
+        "examples": CHECK_EXAMPLES,
+        "hidden_width": CHECK_HIDDEN,
+        "max_abs_logit_difference_vs_loop": float(
+            np.abs(vectorized_logits - per_example_logits).max()
+        ),
+        "max_abs_probability_difference_vs_loop": float(
+            np.abs(probabilities - expected_probabilities).max()
+        ),
+        "predictions_match_loop": True,
+        "gradient_shapes": gradient_shapes,
+        "max_abs_gradient": float(maximum_gradient),
+        "gradients_finite": True,
+    }
 
 
-def check_predictions_and_gradients(name: str, U: np.ndarray, y: np.ndarray) -> None:
+def check_predictions_and_gradients(
+    name: str, U: np.ndarray, y: np.ndarray
+) -> dict[str, Any]:
     """Section 4 check 2 for both handwritten models."""
-    check_logistic_predictions_and_gradients(name, U, y)
-    check_network_predictions_and_gradients(name, U, y)
+    return {
+        "logistic": check_logistic_predictions_and_gradients(name, U, y),
+        "network": check_network_predictions_and_gradients(name, U, y),
+    }
 
 
-def check_feature_map(name: str, data: dict[str, np.ndarray]) -> None:
+def check_feature_map(name: str, data: dict[str, np.ndarray]) -> dict[str, Any]:
     """Experiment B: verify the prescribed map and its training-only scaling."""
     assert name in FEATURE_MAPS, name
     mapped = map_splits(name, data)
     X_train = data["X_train"]
 
+    mapped_shapes = {}
     for split in SPLITS:
         X = data[f"X_{split}"]
         mapped_split = mapped[split]
         assert mapped_split.shape == (X.shape[0], 3), (name, split, mapped_split.shape)
         assert np.isfinite(mapped_split).all(), (name, split, "non-finite map")
+        mapped_shapes[split] = list(mapped_split.shape)
 
     assert np.allclose(mapped["train"][:, :2], X_train), (name, "first two columns")
     if name == "xor":
@@ -154,20 +257,97 @@ def check_feature_map(name: str, data: dict[str, np.ndarray]) -> None:
 
     standardizer = Standardizer.fit(mapped["train"])
     U_train = standardizer.transform(mapped["train"])
-    assert np.allclose(U_train.mean(axis=0), 0.0, atol=1e-12), name
-    assert np.allclose(U_train.std(axis=0), 1.0, atol=1e-12), name
+    assert np.allclose(U_train.mean(axis=0), 0.0, atol=TOLERANCE), name
+    assert np.allclose(U_train.std(axis=0), 1.0, atol=TOLERANCE), name
+
+    return {
+        "feature_map": FEATURE_MAPS[name],
+        "mapped_shapes": mapped_shapes,
+        "max_abs_third_column_difference_vs_definition": float(
+            np.abs(mapped["train"][:, 2] - expected).max()
+        ),
+        "first_two_columns_match_raw": True,
+        "standardization": {
+            "max_abs_training_mean": float(np.abs(U_train.mean(axis=0)).max()),
+            "max_abs_training_std_minus_one": float(
+                np.abs(U_train.std(axis=0) - 1.0).max()
+            ),
+            "tolerance": TOLERANCE,
+        },
+    }
 
 
-if __name__ == "__main__":
-    for name in DATASETS:
+def run(datasets: tuple[str, ...] = DATASETS) -> dict[str, Any]:
+    """Run every check and collect the measured evidence."""
+    records: dict[str, Any] = {}
+    for name in datasets:
         cached = (PROCESSED_DIR / f"{name}_standardized.npz").exists()
         data = load_archive(DATA_DIR / f"{name}.npz")
         standardizer, splits, labels = load_standardized(name)
-        check_dataset(name, data, standardizer, splits, labels)
-        check_predictions_and_gradients(name, splits["train"], labels["train"])
-        detail = "predictions and gradient shapes"
+        record = {
+            "source": "cache" if cached else "computed",
+            "dataset": check_dataset(name, data, standardizer, splits, labels),
+            "predictions_and_gradients": check_predictions_and_gradients(
+                name, splits["train"], labels["train"]
+            ),
+        }
         if name in FEATURE_MAPS:
-            check_feature_map(name, data)
+            record["feature_map"] = check_feature_map(name, data)
+        records[name] = record
+
+    return {
+        "meta": {
+            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "experiment": "Section 4 implementation checks",
+            "datasets": list(datasets),
+            "check_seed": CHECK_SEED,
+            "check_examples": CHECK_EXAMPLES,
+            "check_hidden": CHECK_HIDDEN,
+            "tolerance": TOLERANCE,
+            "data_dir": str(DATA_DIR),
+            "processed_dir": str(PROCESSED_DIR),
+            "note": (
+                "Every assertion behind the implementation-check table passed. "
+                "The recorded values are the measured evidence (shapes, class "
+                "counts, maximum deviations, standardization residuals and "
+                "gradient magnitudes), not tolerances or expected constants."
+            ),
+        },
+        "datasets": records,
+    }
+
+
+def save_results(payload: dict[str, Any], output: Path) -> Path:
+    """Write ``payload`` as strict, human-readable JSON."""
+    output = Path(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("w", encoding="utf-8") as handle:
+        json.dump(_jsonable(payload), handle, indent=2, allow_nan=False)
+        handle.write("\n")
+    return output
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=DEFAULT_OUTPUT,
+        help=f"machine-readable check record (default: {DEFAULT_OUTPUT})",
+    )
+    args = parser.parse_args(argv)
+
+    payload = run()
+    output = save_results(payload, args.output)
+
+    for name, record in payload["datasets"].items():
+        detail = "predictions and gradient shapes"
+        if "feature_map" in record:
             detail += " and prescribed feature maps"
-        source = "cache" if cached else "computed"
-        print(f"{name}: checks passed ({source}; {detail})")
+        print(f"{name}: checks passed ({record['source']}; {detail})")
+    print(f"Saved check record to {output}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
