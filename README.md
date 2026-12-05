@@ -5,14 +5,17 @@
 From the repository root, with `data/` present:
 
 ```bash
-python src/checks.py          # Section 4 implementation checks
-python src/train.py           # Section 5.1/5.2 grid + validation selection
-python src/experiment_c.py    # Section 5.3 test evaluation, curves, timing
+python src/checks.py            # Section 4 implementation checks
+python src/train.py             # Section 5.1/5.2 grid + validation selection
+python src/experiment_c.py      # Section 5.3 test evaluation, curves, timing
+python src/decision_regions.py  # Section 6.2 decision regions and boundaries
 ```
 
 `train.py` writes `src/results/train_results.json`; `experiment_c.py` reads the
 frozen selections from it and writes `src/results/experiment_c.json`,
 `src/results/experiment_c_table.csv`, and the training-curve figures.
+`decision_regions.py` also reads the frozen selections and writes the
+decision-region figures plus the numerical grids behind them.
 
 ## Preprocessing — `src/standardize.py`
 
@@ -228,5 +231,43 @@ guarantee about the 0/1 error at each iterate.
 - `python src/experiment_c.py` takes about 64 s on this machine with the
   default three timing repeats and figure generation; `--timing-repeats 1`
   shortens the run.
+
+## Decision regions and boundaries — `src/decision_regions.py`
+
+Implements the Section 6.2 evidence. For each dataset it draws, on one common
+`300 × 300` prediction grid in the **raw** `(x1, x2)` input plane:
+
+- the selected logistic regression;
+- the selected linear SVM;
+- the selected ReLU network, always at **seed 0** of the selected `(h, λ)`
+  configuration (the seed is fixed in advance and identified in the title);
+- for XOR and circles, the selected mapped-feature logistic regression from
+  Experiment B.
+
+The models are frozen from `src/results/train_results.json` (validation-only
+selection) and re-trained on the original training split; the test split is not
+used. The script plots training observations only, uses the same axis limits in
+every panel of a dataset, and keeps a consistent colour convention: class 0 is
+blue, class 1 is red, with matching light tints for the predicted regions.
+
+Boundaries are the zero contour of the model score (logit / decision function /
+SVM signed distance). If a model predicts a single class over the whole grid it
+has no boundary in view; the panel is labelled as a constant classifier instead
+of drawing a spurious contour.
+
+Outputs:
+
+- `src/results/figures/decision_regions_{linear,xor,circles}.{png,pdf}` — one
+  multi-panel figure per dataset;
+- `src/results/decision_regions.json` — axis limits, train errors, predicted
+  class fractions, boundary/constant flags, and the network seed;
+- `src/results/decision_regions_grids.npz` — the raw axes, per-model scores and
+  predicted class grids behind the figures.
+
+```bash
+python src/decision_regions.py
+python src/decision_regions.py xor --resolution 400
+python src/decision_regions.py --no-figures
+```
 
 
